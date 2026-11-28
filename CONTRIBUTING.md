@@ -37,7 +37,7 @@ git config --global user.name
 git config --global user.email
 ```
 
-These should print your name and email of your GitHub account. If these prints nothing, set your name and email:
+These should print your name and the email of your GitHub account. If they print nothing, set your name and email:
 
 ```bash
 git config --global user.name "Your Name"
@@ -63,13 +63,14 @@ git config --global user.email "you@example.com"
    - If it asks whether you trust the host (a "fingerprint"), click **Continue**.
    - The first time, Positron installs its server inside the container, which takes a few minutes.
 
-4. Open the project folder. The bottom-left corner shows `SSH: localhost:2222`, but the Explorer says **No folder opened** and the terminal starts in `/root`, which has no project files. That is normal. Click **Open Folder**, clear the path box, type `/workspace`, and click OK (you may need to click OK a few times). The window reloads, and the Explorer shows **WORKSPACE [SSH: LOCALHOST:2222]** with the project files.
+4. Open the project folder. The bottom-left corner shows `SSH: localhost:2222`, but the Explorer says **No folder opened** and the terminal starts in `/root`, which has no project files. That is normal. Click **Open Folder**, clear the path box, type `/workspace`, and click OK (you may need to click OK a few times). The window reloads, and the Explorer shows **WORKSPACE [SSH: LOCALHOST:2222]** with the project files. If a Restricted Mode banner appears, click Trust this folder to enable the Python extension and the console.
 
 5. Pick the Python interpreter (check this every time).
    - Click the interpreter button at the top right of the window. The **Running Interpreter Sessions** menu only lists sessions that are already running (such as `/usr/bin/python3`, the container's system Python - not the one you want).
    - Click **New Console Session...** and pick **Python 3.x (uv: dsci-522-group-6-predicting-term-deposit-subscription)**, with the path `/opt/venv/bin/python` - the environment built from `uv.lock`.
    - If it isn't in the list, run **Python: Select Interpreter**, choose **Enter interpreter path...**, and type `/opt/venv/bin/python`.
    - Do **not** pick `/workspace/.venv`: that is an environment from your own computer and does not run in the container.
+   - Ignore the red **A dedicated Python environment is available** prompt and its **Create Python Environment** button. The environment already exists in the container. Select `/opt/venv/bin/python`. Do not create a new one.
    - To check, run `import sys; print(sys.executable)` in the Console. It should print `/opt/venv/bin/python`.
 
 6. Work as usual. The Terminal, Console, and **Render** button all run inside the container.
@@ -120,7 +121,7 @@ git pull
 docker compose pull
 ```
 
-Then merge the branch into `main` in a pull request.
+Then merge the branch into `main` in a pull request. The merge triggers the workflow once more on `main`, which commits the final `sha-` tag to `docker-compose.yml`. When that run finishes, everyone on the team runs `git pull` on `main` and `docker compose pull` again to get the new image.
 
 ## Publishing the Report
 
