@@ -4,7 +4,7 @@ Runs 5-fold cross-validation for a Dummy Classifier, Logistic Regression and
 K-Nearest Neighbours, saves the results (Tables 7-10), and fits the final
 Logistic Regression model on all the training data.
 
-Reads: training CSV given with --training-data (semicolon-separated)
+Reads: training CSV given with --training-data (comma-separated)
 Writes: bank_logreg.pickle to --model-to
         cv_dummy.csv, cv_logreg.csv, cv_knn.csv, and
         cv_comparison.csv to --table-to
@@ -49,13 +49,13 @@ from preprocessing import transform_pdays
     "--model-to",
     type=click.Path(file_okay=False),
     required=True,
-    help="Folder to save the fitted model in.",
+    help="Folder to save the fitted model in (created if it doesn't exist).",
 )
 @click.option(
     "--table-to",
     type=click.Path(file_okay=False),
     required=True,
-    help="Folder to save cross-validation tables in.",
+    help="Folder to save cross-validation tables in (created if it doesn't exist).",
 )
 @click.option(
     "--seed",
@@ -236,7 +236,7 @@ def main(training_data, model_to, table_to, seed):
         os.path.join(table_to, "cv_knn.csv")
     )
 
-    # Validation scores summry
+    # Validation scores summary
     comparison_df = pd.concat(
         [
             dummy_results.assign(Model="Dummy"),
