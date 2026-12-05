@@ -4,10 +4,13 @@ Runs 5-fold cross-validation for a Dummy Classifier, Logistic Regression and
 K-Nearest Neighbours, saves the results (Tables 7-10), and fits the final
 Logistic Regression model on all the training data.
 
-Reads: training CSV given with --training-data (comma-separated)
-Writes: bank_logreg.pickle to --model-to
+Reads: training CSV given with --training-data (comma-separated,
+       typically data/processed/bank_train.csv)
+Writes: bank_logreg.pickle to --model-to (typically results/models/)
         cv_dummy.csv, cv_logreg.csv, cv_knn.csv, and
-        cv_comparison.csv to --table-to
+        cv_comparison.csv to --table-to (typically results/tables/)
+Options: --seed sets the random seed for cross-validation and
+         Logistic Regression (default: 123).
 Owner: David (see issue #67)
 """
 

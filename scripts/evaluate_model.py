@@ -1,8 +1,81 @@
-"""Evaluate the final model on the test data.
+"""Evaluate the final Logistic Regression model on the test set.
 
-Saves the test scores of the final Logistic Regression model (Table 11).
+Loads the fitted Logistic Regression pipeline, predicts on the test
+data, and saves the evaluation metrics (Table 11).
 
-Reads: data/processed/bank_test.csv, results/models/bank_logreg.pickle
-Writes: results/tables/test_scores.csv
+Reads: test CSV given with --test-data (comma-separated,
+       typically data/processed/bank_test.csv)
+       fitted model given with --model-from
+       (typically results/models/bank_logreg.pickle)
+Writes: test_scores.csv to --table-to (typically results/tables/)
 Owner: David (see issue #67)
 """
+
+import os
+import pickle
+
+import click
+import pandas as pd
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    precision_score,
+    recall_score,
+)
+
+from preprocessing import transform_pdays
+
+
+@click.command()
+@click.option(
+    "--test-data",
+    type=click.Path(exists=True, dir_okay=False),
+    required=True,
+    help="Path to the test CSV file.",
+)
+@click.option(
+    "--model-from",
+    type=click.Path(exists=True, dir_okay=False),
+    required=True,
+    help="Path to the fitted model pickle file.",
+)
+@click.option(
+    "--table-to",
+    type=click.Path(file_okay=False),
+    required=True,
+    help="Folder to save the test scores in (created if it doesn't exist).",
+)
+def main(test_data, model_from, table_to):
+    """Evaluate the saved model and write the test scores."""
+
+    bank_test = pd.read_csv(test_data)
+
+    X_test = bank_test.drop(columns="y")
+    y_test = bank_test["y"]
+
+    with open(model_from, "rb") as f:
+        reg_pipe = pickle.load(f)
+
+    y_pred = reg_pipe.predict(X_test)
+
+    test_results = pd.DataFrame(
+        {
+            "Metric": ["Accuracy", "Precision", "Recall", "F1"],
+            "Test": [
+                accuracy_score(y_test, y_pred),
+                precision_score(y_test, y_pred, pos_label="yes", zero_division=0),
+                recall_score(y_test, y_pred, pos_label="yes", zero_division=0),
+                f1_score(y_test, y_pred, pos_label="yes", zero_division=0),
+            ],
+        }
+    )
+
+    os.makedirs(table_to, exist_ok=True)
+
+    test_results.set_index("Metric").round(3).to_csv(
+        os.path.join(table_to, "test_scores.csv")
+    )
+
+
+if __name__ == "__main__":
+    main()
