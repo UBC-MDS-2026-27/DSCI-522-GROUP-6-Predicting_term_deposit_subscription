@@ -213,6 +213,86 @@ def main(training_data, table_to, figure_to):
     )
     bi_chart.save(os.path.join(figure_to, "binary_feature_rates.png"), scale_factor=2)
 
+    # Figure 3: categorical features with 3 or 4 levels 
+    cat_cols34 = ["contact", "education", "marital", "poutcome"]
+    cat_perc34 = []
+    for col in cat_cols34:
+        r = subscription_rate(bank_train_eda, col).rename(columns={col: "category"})
+        r["feature"] = feature_labels[col]
+        cat_perc34.append(r)
+    rates_cat34 = pd.concat(cat_perc34, ignore_index=True)
+
+    cat34_chart = (
+        alt.Chart(rates_cat34)
+        .mark_bar()
+        .encode(
+            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
+            y=alt.Y("category:N", sort="-x", title=None),
+        )
+        .properties(width=100, height=100)
+        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
+        .resolve_scale(y="independent")
+    )
+    cat34_chart.save(
+        os.path.join(figure_to, "categorical_3_4_rates.png"), scale_factor=2
+    )
+
+    # Figure 4: categorical features with more than 4 levels
+    cat_cols_more = ["month", "job"]
+    cat_perc_more = []
+    for col in cat_cols_more:
+        r = subscription_rate(bank_train_eda, col).rename(columns={col: "category"})
+        r["feature"] = feature_labels[col]
+        cat_perc_more.append(r)
+    rates_cat_more = pd.concat(cat_perc_more, ignore_index=True)
+
+    cat_more_chart = (
+        alt.Chart(rates_cat_more)
+        .mark_bar()
+        .encode(
+            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
+            y=alt.Y("category:N", sort="-x", title=None),
+        )
+        .properties(width=100, height=220)
+        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
+        .resolve_scale(y="independent")
+    )
+    cat_more_chart.save(
+        os.path.join(figure_to, "categorical_many_rates.png"), scale_factor=2
+    )
+
+    # Figure 5: previous campaign outcome vs baseline
+    baseline = (bank_train["y"] == "yes").mean()
+    poutcome_rate = subscription_rate(bank_train, "poutcome")
+    order = poutcome_rate.sort_values("rate", ascending=False)["poutcome"].tolist()
+
+    poutcome_chart = (
+        alt.Chart(poutcome_rate)
+        .mark_bar()
+        .encode(
+            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
+            y=alt.Y("poutcome:N", sort=order, title="Previous campaign outcome"),
+        )
+        .properties(width=200, height=200)
+    )
+    baseline_rule = (
+        alt.Chart(alt.Data(values=[{"b": baseline}]))
+        .mark_rule(strokeDash=[4, 4])
+        .encode(x="b:Q")
+    )
+    labels = (
+        alt.Chart(poutcome_rate)
+        .mark_text(align="left", dx=4, color="black")
+        .encode(
+            x=alt.X("rate:Q"),
+            y=alt.Y("poutcome:N", sort=order),
+            text=alt.Text("rate:Q", format=".0%"),
+        )
+    )
+    final_poutcome_chart = poutcome_chart + baseline_rule + labels
+    final_poutcome_chart.save(
+        os.path.join(figure_to, "poutcome_rates.png"), scale_factor=2
+    )
 
 
 if __name__ == "__main__":
