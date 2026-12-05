@@ -47,6 +47,44 @@ def main(training_data, table_to, figure_to):
 
     bank_train = pd.read_csv(training_data)
 
+# Table 2: "unknown" values
+    unknown_counts = (bank_train == "unknown").sum()
+    unknown_counts = unknown_counts[unknown_counts > 0]
+
+    unknown_table = pd.DataFrame(
+        {
+            "Number of unknown values": unknown_counts,
+            "Percent of training rows": (
+                unknown_counts / len(bank_train) * 100
+            ).round(1),
+        }
+    ).rename(
+        index={
+            "job": "Job",
+            "education": "Education",
+            "contact": "Contact type",
+            "poutcome": "Previous campaign outcome",
+        }
+    )
+    unknown_table.index.name = "Variable"
+    unknown_table.to_csv(os.path.join(table_to, "unknown_counts.csv"))
+
+    # Table 3: poutcome vs pdays
+    unknown_poutcome = bank_train[bank_train["poutcome"] == "unknown"]
+    n_unknown = len(unknown_poutcome)
+    n_not_contacted = (unknown_poutcome["pdays"] == -1).sum()
+
+    unknown_poutcome_table = pd.DataFrame(
+        {
+            "Unknown previous outcome": [n_unknown],
+            "Not previously contacted": [n_not_contacted],
+            "Percent": [round(n_not_contacted / n_unknown * 100, 2)],
+        },
+        index=["Training set"],
+    )
+    unknown_poutcome_table.to_csv(os.path.join(table_to, "unknown_poutcome.csv"))
+
+
 
 if __name__ == "__main__":
     main()
