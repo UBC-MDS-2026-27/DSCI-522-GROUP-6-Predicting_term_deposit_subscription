@@ -1,11 +1,13 @@
 """Clean, validate and split the raw bank marketing data.
 
-Drops the duration column, runs the data validation checks (one for each of the 11
-items on the checklist), and stops with an error if any check fails.
+Runs one or more checks for each of the 11 items on the data validation
+checklist, and stops with an error before writing anything if a check
+fails. Then drops the duration column and splits the data into stratified
+training (80%) and test (20%) sets.
 
-Reads: data/raw/bank-full.csv
-Writes: data/processed/bank_train.csv, data/processed/bank_test.csv,
-        results/tables/data_checks.csv
+Reads: the raw data file (given with --raw-data)
+Writes: bank_train.csv and bank_test.csv to the --data-to folder,
+        and data_checks.csv (Table 1) to the --table-to folder
 Owner: Abdul (see issue #68)
 """
 
@@ -18,9 +20,23 @@ from sklearn.model_selection import train_test_split
 
 # the 17 columns we expect, in order (from bank-names.txt)
 COLUMN_NAMES = [
-    "age", "job", "marital", "education", "default", "balance",
-    "housing", "loan", "contact", "day", "month", "duration",
-    "campaign", "pdays", "previous", "poutcome", "y",
+    "age",
+    "job",
+    "marital",
+    "education",
+    "default",
+    "balance",
+    "housing",
+    "loan",
+    "contact",
+    "day",
+    "month",
+    "duration",
+    "campaign",
+    "pdays",
+    "previous",
+    "poutcome",
+    "y",
 ]
 
 # the target and its classes
@@ -29,17 +45,40 @@ CLASSES = ["yes", "no"]
 
 # allowed categories for each text column (from bank-names.txt)
 CATEGORIES = {
-    "job": ["admin.", "unknown", "unemployed", "management", "housemaid",
-            "entrepreneur", "student", "blue-collar", "self-employed",
-            "retired", "technician", "services"],
+    "job": [
+        "admin.",
+        "unknown",
+        "unemployed",
+        "management",
+        "housemaid",
+        "entrepreneur",
+        "student",
+        "blue-collar",
+        "self-employed",
+        "retired",
+        "technician",
+        "services",
+    ],
     "marital": ["married", "divorced", "single"],
     "education": ["unknown", "secondary", "primary", "tertiary"],
     "default": ["yes", "no"],
     "housing": ["yes", "no"],
     "loan": ["yes", "no"],
     "contact": ["unknown", "telephone", "cellular"],
-    "month": ["jan", "feb", "mar", "apr", "may", "jun",
-              "jul", "aug", "sep", "oct", "nov", "dec"],
+    "month": [
+        "jan",
+        "feb",
+        "mar",
+        "apr",
+        "may",
+        "jun",
+        "jul",
+        "aug",
+        "sep",
+        "oct",
+        "nov",
+        "dec",
+    ],
     "poutcome": ["unknown", "other", "failure", "success"],
 }
 
@@ -93,7 +132,7 @@ MAX_FEATURE_CORRELATION = 0.9
     type=int,
     default=522,
     show_default=True,
-    help="Random seed for the train test split.",
+    help="Random seed for the train/test split.",
 )
 def main(raw_data, data_to, table_to, seed):
     """Validate the raw data, and split it into training and test sets."""
@@ -131,16 +170,22 @@ def main(raw_data, data_to, table_to, seed):
         {
             # check 5: correct data types. And check 7: no outlier or anomalous values
             **{
-                column: pa.Column(int, [missing_check, pa.Check.between(low, high)], nullable=True)
+                column: pa.Column(
+                    int, [missing_check, pa.Check.between(low, high)], nullable=True
+                )
                 for column, (low, high) in VALUE_RANGES.items()
             },
             # check 5: correct data types. And check 8: correct category levels
             **{
-                column: pa.Column(str, [missing_check, pa.Check.isin(levels)], nullable=True)
+                column: pa.Column(
+                    str, [missing_check, pa.Check.isin(levels)], nullable=True
+                )
                 for column, levels in CATEGORIES.items()
             },
             # the target: correct type and classes
-            TARGET: pa.Column(str, [missing_check, pa.Check.isin(CLASSES)], nullable=True),
+            TARGET: pa.Column(
+                str, [missing_check, pa.Check.isin(CLASSES)], nullable=True
+            ),
             # not used in the analysis: we only check the name and the type
             "day": pa.Column(int),
             "duration": pa.Column(int),
@@ -162,22 +207,31 @@ def main(raw_data, data_to, table_to, seed):
 
     # Table 1 for the report: basic facts about the full raw data
     # (all checks above passed, so these confirm the file was read correctly)
-    data_checks = pd.DataFrame({
-        "Check": ["Number of rows", "Number of columns", "Empty cells", "Duplicate rows"],
-        "Result": [
-            bank.shape[0],
-            bank.shape[1],
-            bank.isna().sum().sum(),
-            bank.duplicated().sum()
-        ]
-    })
+    data_checks = pd.DataFrame(
+        {
+            "Check": [
+                "Number of rows",
+                "Number of columns",
+                "Empty cells",
+                "Duplicate rows",
+            ],
+            "Result": [
+                bank.shape[0],
+                bank.shape[1],
+                bank.isna().sum().sum(),
+                bank.duplicated().sum(),
+            ],
+        }
+    )
 
     # clean: drop duration, which is only known after the call ends,
     # so it can't be used to predict before calling a client
     bank = bank.drop(columns=["duration"])
 
     # check 9: the target follows the expected distribution
-    class_shares = bank[TARGET].value_counts(normalize=True).reindex(CLASSES, fill_value=0)
+    class_shares = (
+        bank[TARGET].value_counts(normalize=True).reindex(CLASSES, fill_value=0)
+    )
     if class_shares.min() < MIN_CLASS_SHARE:
         raise click.ClickException(
             f"A class has less than {MIN_CLASS_SHARE:.0%} of the rows:\n{class_shares.to_string()}"
@@ -210,7 +264,7 @@ def main(raw_data, data_to, table_to, seed):
     pairs = [
         f"{a} and {b}: {feature_corr.loc[a, b]:.3f}"
         for i, a in enumerate(numeric_features)
-        for b in numeric_features[i + 1:]
+        for b in numeric_features[i + 1 :]
         if feature_corr.loc[a, b] > MAX_FEATURE_CORRELATION
     ]
     if pairs:
