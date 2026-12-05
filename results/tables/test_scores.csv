@@ -1,0 +1,5 @@
+Metric,Test
+Accuracy,0.889
+Precision,0.584
+Recall,0.17
+F1,0.264
