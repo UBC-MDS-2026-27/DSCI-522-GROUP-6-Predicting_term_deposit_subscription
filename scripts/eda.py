@@ -119,6 +119,65 @@ def main(training_data, table_to, figure_to):
         os.path.join(figure_to, "target_distribution.png"), scale_factor=2
     )
 
+        # Table 5: numeric summary (report lines 219-239)
+    summary_cols = ["age", "balance", "campaign", "pdays", "previous"]
+
+    num_summary = (
+        bank_train[summary_cols]
+        .describe()
+        .T[["mean", "50%", "min", "max"]]
+        .round(1)
+        .rename(
+            index={
+                "age": "Age (years)",
+                "balance": "Balance (euros)",
+                "campaign": "Campaign contacts",
+                "pdays": "Days since previous contact",
+                "previous": "Contacts before this campaign",
+            },
+            columns={"mean": "Mean", "50%": "Median", "min": "Minimum", "max": "Maximum"},
+        )
+    )
+    num_summary.index.name = "Feature"
+    num_summary.to_csv(os.path.join(table_to, "numeric_summary.csv"))
+
+    # Table 6: categorical summary
+    cat_cols = [
+        "job", "marital", "education", "default", "housing",
+        "loan", "contact", "month", "poutcome",
+    ]
+
+    cat_summary = pd.DataFrame(
+        {
+            "Feature": cat_cols,
+            "Levels": [bank_train[col].nunique() for col in cat_cols],
+            "Most common level": [
+                bank_train[col].value_counts().index[0] for col in cat_cols
+            ],
+            "Most common %": [
+                round(bank_train[col].value_counts(normalize=True).iloc[0] * 100, 1)
+                for col in cat_cols
+            ],
+            "Has 'unknown'": ["unknown" in bank_train[col].unique() for col in cat_cols],
+        }
+    ).set_index("Feature").rename(
+        index={
+            "job": "Job",
+            "marital": "Marital status",
+            "education": "Education",
+            "default": "Has credit in default",
+            "housing": "Has housing loan",
+            "loan": "Has personal loan",
+            "contact": "Contact type",
+            "month": "Last contact month",
+            "poutcome": "Previous campaign outcome",
+        }
+    )
+    cat_summary["Has 'unknown'"] = cat_summary["Has 'unknown'"].map(
+        {True: "Yes", False: "No"}
+    )
+    cat_summary.to_csv(os.path.join(table_to, "categorical_summary.csv"))
+
 
 
 if __name__ == "__main__":
