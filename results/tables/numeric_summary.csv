@@ -1,0 +1,6 @@
+Feature,Mean,Median,Minimum,Maximum
+Age (years),40.9,39.0,18.0,95.0
+Balance (euros),1363.7,446.0,-8019.0,102127.0
+Campaign contacts,2.8,2.0,1.0,63.0
+Days since previous contact,40.1,-1.0,-1.0,871.0
+Contacts before this campaign,0.6,0.0,0.0,275.0
