@@ -1,10 +1,26 @@
-"""Explore the training data.
+r"""Explore the training data and save the tables and figures for the report.
 
-Saves the exploratory tables (Tables 2-6) and figures (Figures 1-6) used in the report.
+Makes the exploratory data analysis (EDA) outputs from the training data only:
+the "unknown" values and the poutcome vs pdays comparison, the target class
+balance, summaries of the numeric and categorical features, subscription rates
+by feature level, and boxplots of the numeric features by outcome.
 
-Reads: data/processed/bank_train.csv
-Writes: tables to results/tables/, figures to results/figures/
-Owner: Muhaimin (see issue #66)
+Reads:
+    data/processed/bank_train.csv (--training-data)
+
+Writes to results/tables/ (--table-to):
+    unknown_counts.csv, unknown_poutcome.csv, target_counts.csv,
+    numeric_summary.csv, categorical_summary.csv
+
+Writes to results/figures/ (--figure-to):
+    target_distribution.png, binary_feature_rates.png,
+    categorical_3_4_rates.png, categorical_many_rates.png,
+    poutcome_rates.png, numeric_boxplots.png
+
+Example:
+    uv run python scripts/eda.py --training-data data/processed/bank_train.csv \
+        --table-to results/tables --figure-to results/figures
+
 """
 
 import os
@@ -15,11 +31,13 @@ import pandas as pd
 
 
 def subscription_rate(df, col):
-    return(
-        df.assign(subscribed=(df["y"]=="yes"))
-        .groupby(col)["subscribed"].mean()
+    return (
+        df.assign(subscribed=(df["y"] == "yes"))
+        .groupby(col)["subscribed"]
+        .mean()
         .reset_index(name="rate")
     )
+
 
 @click.command()
 @click.option(
@@ -47,16 +65,16 @@ def main(training_data, table_to, figure_to):
 
     bank_train = pd.read_csv(training_data)
 
-# Table 2: "unknown" values
+    # Table 2: "unknown" values
     unknown_counts = (bank_train == "unknown").sum()
     unknown_counts = unknown_counts[unknown_counts > 0]
 
     unknown_table = pd.DataFrame(
         {
             "Number of unknown values": unknown_counts,
-            "Percent of training rows": (
-                unknown_counts / len(bank_train) * 100
-            ).round(1),
+            "Percent of training rows": (unknown_counts / len(bank_train) * 100).round(
+                1
+            ),
         }
     ).rename(
         index={
@@ -119,7 +137,7 @@ def main(training_data, table_to, figure_to):
         os.path.join(figure_to, "target_distribution.png"), scale_factor=2
     )
 
-        # Table 5: numeric summary (report lines 219-239)
+    # Table 5: numeric summary
     summary_cols = ["age", "balance", "campaign", "pdays", "previous"]
 
     num_summary = (
@@ -135,7 +153,12 @@ def main(training_data, table_to, figure_to):
                 "pdays": "Days since previous contact",
                 "previous": "Contacts before this campaign",
             },
-            columns={"mean": "Mean", "50%": "Median", "min": "Minimum", "max": "Maximum"},
+            columns={
+                "mean": "Mean",
+                "50%": "Median",
+                "min": "Minimum",
+                "max": "Maximum",
+            },
         )
     )
     num_summary.index.name = "Feature"
@@ -143,35 +166,48 @@ def main(training_data, table_to, figure_to):
 
     # Table 6: categorical summary
     cat_cols = [
-        "job", "marital", "education", "default", "housing",
-        "loan", "contact", "month", "poutcome",
+        "job",
+        "marital",
+        "education",
+        "default",
+        "housing",
+        "loan",
+        "contact",
+        "month",
+        "poutcome",
     ]
 
-    cat_summary = pd.DataFrame(
-        {
-            "Feature": cat_cols,
-            "Levels": [bank_train[col].nunique() for col in cat_cols],
-            "Most common level": [
-                bank_train[col].value_counts().index[0] for col in cat_cols
-            ],
-            "Most common %": [
-                round(bank_train[col].value_counts(normalize=True).iloc[0] * 100, 1)
-                for col in cat_cols
-            ],
-            "Has 'unknown'": ["unknown" in bank_train[col].unique() for col in cat_cols],
-        }
-    ).set_index("Feature").rename(
-        index={
-            "job": "Job",
-            "marital": "Marital status",
-            "education": "Education",
-            "default": "Has credit in default",
-            "housing": "Has housing loan",
-            "loan": "Has personal loan",
-            "contact": "Contact type",
-            "month": "Last contact month",
-            "poutcome": "Previous campaign outcome",
-        }
+    cat_summary = (
+        pd.DataFrame(
+            {
+                "Feature": cat_cols,
+                "Levels": [bank_train[col].nunique() for col in cat_cols],
+                "Most common level": [
+                    bank_train[col].value_counts().index[0] for col in cat_cols
+                ],
+                "Most common %": [
+                    round(bank_train[col].value_counts(normalize=True).iloc[0] * 100, 1)
+                    for col in cat_cols
+                ],
+                "Has 'unknown'": [
+                    "unknown" in bank_train[col].unique() for col in cat_cols
+                ],
+            }
+        )
+        .set_index("Feature")
+        .rename(
+            index={
+                "job": "Job",
+                "marital": "Marital status",
+                "education": "Education",
+                "default": "Has credit in default",
+                "housing": "Has housing loan",
+                "loan": "Has personal loan",
+                "contact": "Contact type",
+                "month": "Last contact month",
+                "poutcome": "Previous campaign outcome",
+            }
+        )
     )
     cat_summary["Has 'unknown'"] = cat_summary["Has 'unknown'"].map(
         {True: "Yes", False: "No"}
@@ -184,11 +220,16 @@ def main(training_data, table_to, figure_to):
     )
 
     feature_labels = {
-        "housing": "Housing loan", "loan": "Personal loan",
-        "default": "Credit in default", "previously_contacted": "Previously contacted",
-        "contact": "Contact type", "education": "Education",
-        "marital": "Marital status", "poutcome": "Previous campaign outcome",
-        "month": "Last contact month", "job": "Job",
+        "housing": "Housing loan",
+        "loan": "Personal loan",
+        "default": "Credit in default",
+        "previously_contacted": "Previously contacted",
+        "contact": "Contact type",
+        "education": "Education",
+        "marital": "Marital status",
+        "poutcome": "Previous campaign outcome",
+        "month": "Last contact month",
+        "job": "Job",
     }
 
     # Figure 2: binary features
@@ -213,7 +254,7 @@ def main(training_data, table_to, figure_to):
     )
     bi_chart.save(os.path.join(figure_to, "binary_feature_rates.png"), scale_factor=2)
 
-    # Figure 3: categorical features with 3 or 4 levels 
+    # Figure 3: categorical features with 3 or 4 levels
     cat_cols34 = ["contact", "education", "marital", "poutcome"]
     cat_perc34 = []
     for col in cat_cols34:
@@ -293,6 +334,7 @@ def main(training_data, table_to, figure_to):
     final_poutcome_chart.save(
         os.path.join(figure_to, "poutcome_rates.png"), scale_factor=2
     )
+
     # Figure 6: numeric features by outcome
     num_cols = ["age", "balance", "campaign", "previous"]
 
@@ -323,6 +365,7 @@ def main(training_data, table_to, figure_to):
         .resolve_scale(y="independent")
     )
     num_chart.save(os.path.join(figure_to, "numeric_boxplots.png"), scale_factor=2)
+
 
 if __name__ == "__main__":
     main()
