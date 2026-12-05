@@ -1,8 +1,55 @@
-"""Download the Bank Marketing data set from the UCI Machine Learning Repository.
+"""Download and extract the Bank Marketing data set from UCI.
 
 Downloads the zip file, extracts it, and then extracts the bank.zip inside it.
 
 Reads: the UCI URL (given with --url)
-Writes: data/raw/bank-full.csv (plus the zip files)
+Writes: bank-full.csv (plus the zip files) to the --write-to folder
 Owner: Abdul (see issue #68)
 """
+
+import os
+import zipfile
+
+import click
+import requests
+
+
+@click.command()
+@click.option(
+    "--url",
+    type=str,
+    required=True,
+    help="URL of the UCI Machine Learning Repository zip file to download.",
+)
+@click.option(
+    "--write-to",
+    type=click.Path(file_okay=False),
+    required=True,
+    help="Folder to save the raw data in (created if it doesn't exist).",
+)
+def main(url, write_to):
+    """Download the bank marketing zip archive and extract the data."""
+    response = requests.get(url, timeout=60)
+    response.raise_for_status()  # stop with an error if the download failed
+
+    os.makedirs(write_to, exist_ok=True)
+    zip_path = os.path.join(write_to, os.path.basename(url))
+    with open(zip_path, "wb") as f:
+        f.write(response.content)
+
+    # stop with an error if the download is not a zip file
+    if not zipfile.is_zipfile(zip_path):
+        raise click.ClickException(f"The file at {url} is not a zip archive.")
+
+    # extract the outer zip (bank+marketing.zip), which contains bank.zip
+    with zipfile.ZipFile(zip_path) as z:
+        z.extractall(write_to)
+
+    # extract bank.zip, which contains bank-full.csv
+    inner_zip = os.path.join(write_to, "bank.zip")
+    with zipfile.ZipFile(inner_zip) as z:
+        z.extractall(write_to)
+
+
+if __name__ == "__main__":
+    main()
