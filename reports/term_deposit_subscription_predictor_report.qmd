@@ -127,21 +127,7 @@ Although the data set has no empty cells, some categorical variables record miss
 **Table 2.** Number and percentage of "unknown" values in the training set, for the variables that contain them.
 
 ```{python}
-# count "unknown" values in each column of the training set
-unknown_counts = (bank_train == "unknown").sum()
-unknown_counts = unknown_counts[unknown_counts > 0]
-
-unknown_table = pd.DataFrame({
-    "Number of unknown values": unknown_counts,
-    "Percent of training rows": (unknown_counts / len(bank_train) * 100).round(1)
-}).rename(index={
-    "job": "Job",
-    "education": "Education",
-    "contact": "Contact type",
-    "poutcome": "Previous campaign outcome"
-})
-unknown_table.index.name = "Variable"
-unknown_table
+pd.read_csv("../results/tables/unknown_counts.csv", index_col=0)
 ```
 
 To understand the "unknown" values in the previous campaign outcome, we compared this variable with the number of days since the client was last contacted in a previous campaign. The data set uses -1 for clients who were not previously contacted (Table 3).
@@ -149,18 +135,7 @@ To understand the "unknown" values in the previous campaign outcome, we compared
 **Table 3.** Number of clients in the training set with an unknown previous campaign outcome, and how many of them were not previously contacted.
 
 ```{python}
-# keep only the clients whose previous campaign outcome is "unknown"
-unknown_poutcome = bank_train[bank_train["poutcome"] == "unknown"]
-
-# count how many of them were not previously contacted (pdays == -1)
-n_unknown = len(unknown_poutcome)
-n_not_contacted = (unknown_poutcome["pdays"] == -1).sum()
-
-pd.DataFrame({
-    "Unknown previous outcome": [n_unknown],
-    "Not previously contacted": [n_not_contacted],
-    "Percent": [round(n_not_contacted / n_unknown * 100, 2)]
-}, index=["Training set"])
+pd.read_csv("../results/tables/unknown_poutcome.csv", index_col=0)
 ```
 
 Almost all clients with an unknown previous campaign outcome (29,563 of 29,567, or 99.99%) were not contacted in a previous campaign (Table 3). For this variable, "unknown" therefore does not represent missing information: it means that there was no previous campaign for that client. For the other three variables, the "unknown" values are true missing information, but we kept them as well. Removing these rows would discard a large part of the data, because almost a third of the clients in the training set have an unknown contact type (Table 2). We therefore kept "unknown" as its own category in all four variables, so that the model can learn from it like any other category.
@@ -173,43 +148,10 @@ To choose suitable evaluation metrics, we first checked whether the target class
 **Table 4.** Target class composition in the training data
 
 ```{python}
-target_counts = (
-    bank_train["y"]
-    .value_counts()
-    .rename_axis("subscribed")
-    .reset_index(name= "count")
-)
-
-target_counts["percent"] = (target_counts["count"]/len(bank_train) * 100).round(1)
-
-target_table = (
-    target_counts
-    .set_index("subscribed")
-    .rename(
-        index={"no": "Did not subscribe", "yes": "Subscribed"},
-        columns={"count": "Number of clients", "percent": "Percent of training rows"}
-    )
-)
-target_table.index.name = "Outcome"
-target_table
+pd.read_csv("../results/tables/target_counts.csv", index_col=0)
 ```
 
-```{python}
-target_chart = (
-    alt.Chart(target_counts)
-    .mark_bar()
-    .encode(
-        x=alt.X("subscribed:N", title = "Subscribed to term deposit", 
-               axis=alt.Axis(labelAngle =0)),
-        y=alt.Y("count:Q", title = "Number of clients"),
-        color=alt.Color("subscribed:N", legend = None)
-    )
-    .properties(width=150, height=250)
-)
-
-target_chart
-```
-**Figure 1.** Class imbalance of the target in training data for term deposit subscription 
+![**Figure 1.** Class imbalance of the target in training data for term deposit subscription](../results/figures/target_distribution.png)
 
 ### Descriptive summary of individual features
 We first looked at summary statistics of the numeric features (Table 5). The numeric features are heavily right-skewed, and their scales vary widely: age ranges from 18 to 95 and campaign contacts from 1 to 63, while balance ranges from -8,019 to 102,127 euros and previous contacts from 0 to 275. We therefore included a scaler for the numeric features in our pipeline. The number of days since the previous contact ranges from -1 to 871, but its only useful signal is whether the client was contacted before, so we converted it into a binary feature for the charts and the model. 
@@ -217,237 +159,43 @@ We first looked at summary statistics of the numeric features (Table 5). The num
 **Table 5.** Summary of numeric features
 
 ```{python}
-summary_cols = ["age", "balance", "campaign", "pdays", "previous"]
-
-num_summary = (
-    bank_train[summary_cols]
-    .describe()
-    .T[["mean", "50%", "min", "max"]]
-    .round(1)
-    .rename(
-        index={
-            "age": "Age (years)",
-            "balance": "Balance (euros)",
-            "campaign": "Campaign contacts",
-            "pdays": "Days since previous contact",
-            "previous": "Contacts before this campaign"
-        },
-        columns={"mean": "Mean", "50%": "Median", "min": "Minimum", "max": "Maximum"}
-    )
-)
-num_summary.index.name = "Feature"
-num_summary
+pd.read_csv("../results/tables/numeric_summary.csv", index_col=0)
 ```
+
 Table 6 summarizes the categorical features: the number of levels, the most common level and its share, and whether the feature contains "unknown" values.
 
 **Table 6.** Summary of categorical features
 
 ```{python}
-cat_cols = ["job", "marital", "education", "default", "housing",
-            "loan", "contact", "month", "poutcome"]
-
-cat_summary = pd.DataFrame({
-    "Feature": cat_cols,
-    "Levels": [bank_train[col].nunique() for col in cat_cols],
-    "Most common level": [bank_train[col].value_counts().index[0] for col in cat_cols],
-    "Most common %": [round(bank_train[col].value_counts(normalize=True).iloc[0] * 100, 1)
-                      for col in cat_cols],
-    "Has 'unknown'": ["unknown" in bank_train[col].unique() for col in cat_cols],
-}).set_index("Feature").rename(index={
-    "job": "Job",
-    "marital": "Marital status",
-    "education": "Education",
-    "default": "Has credit in default",
-    "housing": "Has housing loan",
-    "loan": "Has personal loan",
-    "contact": "Contact type",
-    "month": "Last contact month",
-    "poutcome": "Previous campaign outcome"
-})
-cat_summary["Has 'unknown'"] = cat_summary["Has 'unknown'"].map({True: "Yes", False: "No"})
-cat_summary
+pd.read_csv("../results/tables/categorical_summary.csv", index_col=0)
 ```
+
 ### Binary features
 To see whether the binary and categorical features are useful for predicting subscription, we calculated the subscription rate for each level of each feature and compared these rates in bar charts. We split them into three charts: one for binary features, one for categorical features with 3 or 4 levels, and one for categorical features with more than 4 levels. Figure 2 shows that previous contact has the strongest signal among the binary features: clients who were contacted before had a subscription rate about 15 percentage points higher than clients contacted for the first time. Having a housing loan also shows a clear difference: clients without a housing loan had a subscription rate about 10 percentage points higher than clients with one.
 
-```{python}
-def subscription_rate(df, col):
-    return(
-        df.assign(subscribed=(df["y"]=="yes"))
-        .groupby(col)["subscribed"].mean()
-        .reset_index(name="rate")
-    )
-
-bank_train_eda = bank_train.assign(previously_contacted = (bank_train["pdays"]!= -1).map({True: "yes", False: "no"}))
-
-feature_labels = {
-    "housing": "Housing loan", "loan": "Personal loan",
-    "default": "Credit in default", "previously_contacted": "Previously contacted",
-    "contact": "Contact type", "education": "Education",
-    "marital": "Marital status", "poutcome": "Previous campaign outcome",
-    "month": "Last contact month", "job": "Job"
-}
-
-bi_cols = ["housing", "loan", "default", "previously_contacted"]
-
-bi_perc = []
-
-for col in bi_cols:
-    r = subscription_rate(bank_train_eda, col).rename(columns = {col:"category"})
-    r ["feature"] = feature_labels[col]
-    bi_perc.append(r)
-
-rates_bi = pd.concat(bi_perc, ignore_index=True)
-
-bi_chart = (
-    alt.Chart(rates_bi)
-    .mark_bar()
-    .encode(
-        x=alt.X("rate:Q", title = "Subscription rate", axis=alt.Axis(format="%")),
-        y=alt.Y("category:N", sort = "-x", title = None)
-        )
-    .properties(width=120, height=100)
-    .facet(facet=alt.Facet("feature:N", title=None), columns=2)
-    .resolve_scale(y="independent")
-)
-
-bi_chart
-```
-**Figure 2.** Comparison of term deposit subscription rate between binary features of training data
+![**Figure 2.** Comparison of term deposit subscription rate between binary features of training data](../results/figures/binary_feature_rates.png)
 
 
 ### Categorical features
 Next, we looked at the categorical features with 3 or 4 levels (Figure 3). For marital status, contact type and education, the subscription rate does not vary much across levels. For the previous campaign outcome, however, clients whose previous campaign was a success have a much higher subscription rate than clients with other outcomes. Among the categorical features with more than 4 levels (Figure 4), the last contact month shows higher subscription rates in March, September, October and December. For job, students, who usually do not have fixed income, have the highest subscription rate. However, the differences between jobs are smaller than for the previous campaign outcome, so job is likely a weaker signal.
 
 
-```{python}
-cat_cols34 = ["contact", "education", "marital", "poutcome"]
-
-cat_perc34 = []
-
-for col in cat_cols34:
-    r = subscription_rate(bank_train_eda, col).rename(columns = {col:"category"})
-    r ["feature"] = feature_labels[col]
-    cat_perc34.append(r)
-
-rates_cat34 = pd.concat(cat_perc34, ignore_index=True)
-
-cat34_chart = (
-    alt.Chart(rates_cat34)
-    .mark_bar()
-    .encode(
-        x=alt.X("rate:Q", title = "Subscription rate", axis=alt.Axis(format="%")),
-        y=alt.Y("category:N", sort = "-x", title = None)
-        )
-    .properties(width=100, height=100)
-    .facet(facet=alt.Facet("feature:N", title=None), columns=2)
-    .resolve_scale(y="independent")
-)
+![**Figure 3.** Comparison of term deposit subscription rate between categorical features of training data with 3/4 levels](../results/figures/categorical_3_4_rates.png)
 
 
-cat34_chart
-```
-**Figure 3.** Comparison of term deposit subscription rate between categorical features training data with 3/4 levels 
 
-
-```{python}
-cat_cols_more = ["month", "job"]
-
-cat_perc_more = []
-
-for col in cat_cols_more:
-    r = subscription_rate(bank_train_eda, col).rename(columns = {col:"category"})
-    r ["feature"] = feature_labels[col]
-    cat_perc_more.append(r)
-
-rates_cat_more = pd.concat(cat_perc_more, ignore_index=True)
-
-cat_more_chart = (
-    alt.Chart(rates_cat_more)
-    .mark_bar()
-    .encode(
-        x=alt.X("rate:Q", title = "Subscription rate", axis=alt.Axis(format="%")),
-        y=alt.Y("category:N", sort = "-x", title = None)
-        )
-    .properties(width=100, height=220)
-    .facet(facet=alt.Facet("feature:N", title=None), columns=2)
-    .resolve_scale(y="independent")
-)
-
-cat_more_chart
-```
-**Figure 4.** Comparison of term deposit subscription rate between categorical features of training data with more than 4 levels 
+![**Figure 4.** Comparison of term deposit subscription rate between categorical features of training data with more than 4 levels](../results/figures/categorical_many_rates.png)
 
 Figure 5 compares the subscription rate for each previous campaign outcome with the baseline subscription rate (dashed line). Clients whose previous campaign was a success had a much higher subscription rate than the baseline and than all other outcomes (49 percentage points higher than the next highest outcome). This suggests that the previous campaign outcome is a strong predictor of subscription.
 
-```{python}
-baseline = (bank_train["y"] == "yes").mean()
+![**Figure 5.** Comparison between different levels of previous campaign outcome and the baseline average subscription rate](../results/figures/poutcome_rates.png)
 
-poutcome_rate = subscription_rate(bank_train, "poutcome")
-
-order = poutcome_rate.sort_values("rate", ascending=False)["poutcome"].tolist()
-
-poutcome_chart = (
-    alt.Chart(poutcome_rate)
-    .mark_bar()
-    .encode(
-        x=alt.X("rate:Q", title = "Subscription rate", axis=alt.Axis(format="%")),
-        y=alt.Y("poutcome:N", sort = order, title = "Previous campaign outcome"), 
-    )
-    .properties(width=200, height=200)
-)
-
-baseline_rule = alt.Chart(alt.Data(values=[{"b":baseline}])).mark_rule(strokeDash =[4,4]).encode(x="b:Q")
-
-labels =(alt.Chart(poutcome_rate)
-         .mark_text(align = "left", dx=4, color="black")
-         .encode(
-             x=alt.X("rate:Q"),
-             y=alt.Y("poutcome:N", sort= order),
-             text=alt.Text("rate:Q", format =".0%")
-         )
-)
-poutcome_chart + baseline_rule +labels
-```
-**Figure 5.** Comparison between different levels of previous campaign outcome and the baseline average subscription rate 
 
 ### Numeric features
 In the descriptive summary (Table 5), the means of balance and campaign contacts are much higher than their medians, which shows that these features are right-skewed. We therefore plotted the numeric features as boxplots, to see whether their medians and interquartile ranges (IQRs) differ between clients who subscribed and clients who did not (Figure 6). The medians of all four numeric features are nearly the same for both groups, and their IQRs overlap a lot, which suggests that the numeric features are weaker signals than the categorical features. Two features are worth mentioning: subscribers tend to have higher balances, and negative balances are rare among them. Some clients who did not subscribe were contacted many times during this campaign (outliers not shown in Figure 6), which suggests that calling a client more often does not necessarily lead to subscription.
 
-```{python}
+![**Figure 6.** Distributions of numeric features of training data by subscription outcome (outliers not shown)](../results/figures/numeric_boxplots.png)
 
-num_cols = ["age", "balance", "campaign", "previous"]
-
-num_df = bank_train.melt(
-    id_vars="y", value_vars=num_cols,
-    var_name="feature", value_name = "value"
-)
-
-num_labels = {
-    "age": "Age (years)", "balance": "Balance (euros)",
-    "campaign": "Contacts in this campaign", "previous": "Contacts before this campaign"
-}
-num_df["feature"] = num_df["feature"].map(num_labels)
-
-alt.data_transformers.enable("vegafusion")
-
-num_chart = (
-    alt.Chart(num_df)
-    .mark_boxplot(outliers=False)
-    .encode(
-        x=alt.X("y:N", title="Subscribed", axis=alt.Axis(labelAngle =0)),
-        y=alt.Y("value:Q", title=None),
-        color=alt.Color("y:N", legend=None)
-    )
-    .properties(width=120, height=100)
-    .facet(facet=alt.Facet("feature:N", title=None), columns = 2)
-    .resolve_scale(y="independent")
-)
-
-
-num_chart
-```
-**Figure 6.** Distributions of numeric features of training data by subscription outcome (outliers not shown)
 
 ## Analysis
 The Python programming language (Van Rossum and Drake 2009) and the following Python packages were used to perform the analysis: requests (Reitz 2011), zipfile (Van Rossum and Drake 2009), pandas (McKinney 2010), Altair (VanderPlas et al. 2018) and scikit-learn (Pedregosa et al. 2011). The code used to perform the analysis and create this report can be found here: <https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription>.
