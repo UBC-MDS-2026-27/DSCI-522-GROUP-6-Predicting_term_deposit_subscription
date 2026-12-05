@@ -84,6 +84,41 @@ def main(training_data, table_to, figure_to):
     )
     unknown_poutcome_table.to_csv(os.path.join(table_to, "unknown_poutcome.csv"))
 
+    # Table 4: target classes
+    target_counts = (
+        bank_train["y"]
+        .value_counts()
+        .rename_axis("subscribed")
+        .reset_index(name="count")
+    )
+    target_counts["percent"] = (target_counts["count"] / len(bank_train) * 100).round(1)
+
+    target_table = target_counts.set_index("subscribed").rename(
+        index={"no": "Did not subscribe", "yes": "Subscribed"},
+        columns={"count": "Number of clients", "percent": "Percent of training rows"},
+    )
+    target_table.index.name = "Outcome"
+    target_table.to_csv(os.path.join(table_to, "target_counts.csv"))
+
+    # Figure 1: class balance
+    target_chart = (
+        alt.Chart(target_counts)
+        .mark_bar()
+        .encode(
+            x=alt.X(
+                "subscribed:N",
+                title="Subscribed to term deposit",
+                axis=alt.Axis(labelAngle=0),
+            ),
+            y=alt.Y("count:Q", title="Number of clients"),
+            color=alt.Color("subscribed:N", legend=None),
+        )
+        .properties(width=150, height=250)
+    )
+    target_chart.save(
+        os.path.join(figure_to, "target_distribution.png"), scale_factor=2
+    )
+
 
 
 if __name__ == "__main__":
