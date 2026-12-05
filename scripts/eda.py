@@ -178,6 +178,41 @@ def main(training_data, table_to, figure_to):
     )
     cat_summary.to_csv(os.path.join(table_to, "categorical_summary.csv"))
 
+    # Shared setup for Figures 2-4
+    bank_train_eda = bank_train.assign(
+        previously_contacted=(bank_train["pdays"] != -1).map({True: "yes", False: "no"})
+    )
+
+    feature_labels = {
+        "housing": "Housing loan", "loan": "Personal loan",
+        "default": "Credit in default", "previously_contacted": "Previously contacted",
+        "contact": "Contact type", "education": "Education",
+        "marital": "Marital status", "poutcome": "Previous campaign outcome",
+        "month": "Last contact month", "job": "Job",
+    }
+
+    # Figure 2: binary features
+    bi_cols = ["housing", "loan", "default", "previously_contacted"]
+    bi_perc = []
+    for col in bi_cols:
+        r = subscription_rate(bank_train_eda, col).rename(columns={col: "category"})
+        r["feature"] = feature_labels[col]
+        bi_perc.append(r)
+    rates_bi = pd.concat(bi_perc, ignore_index=True)
+
+    bi_chart = (
+        alt.Chart(rates_bi)
+        .mark_bar()
+        .encode(
+            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
+            y=alt.Y("category:N", sort="-x", title=None),
+        )
+        .properties(width=120, height=100)
+        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
+        .resolve_scale(y="independent")
+    )
+    bi_chart.save(os.path.join(figure_to, "binary_feature_rates.png"), scale_factor=2)
+
 
 
 if __name__ == "__main__":
