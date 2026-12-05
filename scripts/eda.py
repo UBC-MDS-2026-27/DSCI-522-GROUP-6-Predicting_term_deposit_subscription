@@ -293,7 +293,36 @@ def main(training_data, table_to, figure_to):
     final_poutcome_chart.save(
         os.path.join(figure_to, "poutcome_rates.png"), scale_factor=2
     )
+    # Figure 6: numeric features by outcome
+    num_cols = ["age", "balance", "campaign", "previous"]
 
+    num_df = bank_train.melt(
+        id_vars="y", value_vars=num_cols, var_name="feature", value_name="value"
+    )
+    num_labels = {
+        "age": "Age (years)",
+        "balance": "Balance (euros)",
+        "campaign": "Contacts in this campaign",
+        "previous": "Contacts before this campaign",
+    }
+    num_df["feature"] = num_df["feature"].map(num_labels)
+
+    # the data has more than 5000 rows, so Altair needs vegafusion
+    alt.data_transformers.enable("vegafusion")
+
+    num_chart = (
+        alt.Chart(num_df)
+        .mark_boxplot(outliers=False)
+        .encode(
+            x=alt.X("y:N", title="Subscribed", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("value:Q", title=None),
+            color=alt.Color("y:N", legend=None),
+        )
+        .properties(width=120, height=100)
+        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
+        .resolve_scale(y="independent")
+    )
+    num_chart.save(os.path.join(figure_to, "numeric_boxplots.png"), scale_factor=2)
 
 if __name__ == "__main__":
     main()
