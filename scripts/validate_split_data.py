@@ -160,6 +160,18 @@ def main(raw_data, data_to, table_to, seed):
             f"The raw data failed validation:\n{failures.to_string(index=False)}"
         )
 
+    # Table 1 for the report: basic facts about the full raw data
+    # (all checks above passed, so these confirm the file was read correctly)
+    data_checks = pd.DataFrame({
+        "Check": ["Number of rows", "Number of columns", "Empty cells", "Duplicate rows"],
+        "Result": [
+            bank.shape[0],
+            bank.shape[1],
+            bank.isna().sum().sum(),
+            bank.duplicated().sum()
+        ]
+    })
+
     # clean: drop duration, which is only known after the call ends,
     # so it can't be used to predict before calling a client
     bank = bank.drop(columns=["duration"])
@@ -209,6 +221,9 @@ def main(raw_data, data_to, table_to, seed):
     os.makedirs(data_to, exist_ok=True)
     bank_train.to_csv(os.path.join(data_to, "bank_train.csv"), index=False)
     bank_test.to_csv(os.path.join(data_to, "bank_test.csv"), index=False)
+
+    os.makedirs(table_to, exist_ok=True)
+    data_checks.to_csv(os.path.join(table_to, "data_checks.csv"), index=False)
 
 
 if __name__ == "__main__":
