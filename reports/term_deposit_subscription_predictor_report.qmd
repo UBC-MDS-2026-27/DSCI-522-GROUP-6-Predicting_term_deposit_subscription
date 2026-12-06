@@ -208,47 +208,7 @@ One feature requiring special attention was `pdays`, which represents the number
 
 We treated the month of the last contact as a categorical feature, because months have no natural order that matters for subscription, and the subscription rate differed a lot between months (Figure 4). We dropped the day of the month, because treating it as a numeric feature would mean that day 31 is "more" than day 1, and it was not clearly linked to subscription.
 
-```{python}
-X_train = bank_train.drop(columns="y")
-y_train = bank_train["y"]
-
-X_test = bank_test.drop(columns="y")
-y_test = bank_test["y"]
-
-def transform_pdays(X):
-    X = X.copy()
-    X["previously_contacted"] = (X["pdays"] != -1).astype(int)
-    return X.drop(columns=["pdays"])
-
-numeric_features = ["age", "balance", "campaign", "previous"]
-categorical_features = ["job", "marital", "education", "contact", "month", "poutcome"]
-binary_features = ["default", "housing", "loan"]
-contacted_features = ["previously_contacted"]
-```
-
-```{python}
-numeric_pipe = make_pipeline(StandardScaler())
-
-categorical_pipe = make_pipeline(OneHotEncoder(handle_unknown="ignore"))
-
-binary_pipe = make_pipeline(OrdinalEncoder(categories=[["no", "yes"]] * len(binary_features)))
-
-preprocessor = ColumnTransformer(
-    transformers=[
-        ("numeric", numeric_pipe, numeric_features),
-        ("categorical", categorical_pipe, categorical_features),
-        ("binary", binary_pipe, binary_features),
-        ("contacted", "passthrough", contacted_features)
-    ],
-    remainder="drop",
-    verbose_feature_names_out=False
-)
-
-full_preprocessor = make_pipeline(
-    FunctionTransformer(transform_pdays, validate=False),
-    preprocessor
-)
-```
+For final model selection, we prioritize validation precision and a smaller gap between training and validation F1 scores, aiming to reduce unnecessary client contacts and minimize the risk of overfitting.
 
 We used a Dummy Classifier as the baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours. All three models were evaluated with 5-fold cross-validation.
 
@@ -257,50 +217,7 @@ As Table 7 shows, the Dummy Classifier achieved a validation accuracy of 0.883, 
 **Table 7.** Cross-validation results of the Dummy Classifier.
 
 ```{python}
-dummy_pipe = make_pipeline(
-    full_preprocessor,
-    DummyClassifier(strategy="most_frequent")
-)
-
-cv = StratifiedKFold(
-    n_splits=5,
-    shuffle=True,
-    random_state=123
-)
-
-scoring = {
-    "accuracy": "accuracy",
-    "precision": make_scorer(precision_score, pos_label="yes", zero_division=0),
-    "recall": make_scorer(recall_score, pos_label="yes", zero_division=0),
-    "f1": make_scorer(f1_score, pos_label="yes", zero_division=0)
-}
-
-dummy_scores = cross_validate(
-    dummy_pipe,
-    X_train,
-    y_train,
-    cv=cv,
-    scoring=scoring,
-    return_train_score=True
-)
-
-dummy_results = pd.DataFrame({
-    "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-    "Train": [
-        dummy_scores["train_accuracy"].mean(),
-        dummy_scores["train_precision"].mean(),
-        dummy_scores["train_recall"].mean(),
-        dummy_scores["train_f1"].mean()
-    ],
-    "Validation": [
-        dummy_scores["test_accuracy"].mean(),
-        dummy_scores["test_precision"].mean(),
-        dummy_scores["test_recall"].mean(),
-        dummy_scores["test_f1"].mean()
-    ]
-})
-
-display(dummy_results.set_index("Metric").round(3))
+pd.read_csv("../results/tables/cv_dummy.csv", index_col=0)
 ```
 
 As Table 8 shows, Logistic Regression had a validation accuracy of 0.893, a precision of 0.641, a recall of 0.189 and an F1 score of 0.292. All of these scores are higher than those of the Dummy Classifier, so this model is a better choice than the baseline. Low recall is one problem of the Logistic Regression model: it correctly identified only about 18.9% of the clients who actually subscribed to a term deposit, and missed approximately 81.1% of them. This suggests that the model is relatively conservative when predicting the positive class. One possible reason is the class imbalance in the data set, which may cause the model to favour the majority class. To improve recall, we could use `class_weight="balanced"` or adjust the classification threshold, although these changes may reduce precision.
@@ -308,37 +225,7 @@ As Table 8 shows, Logistic Regression had a validation accuracy of 0.893, a prec
 **Table 8.** Cross-validation results of Logistic Regression.
 
 ```{python}
-reg_pipe = make_pipeline(
-    full_preprocessor,
-    LogisticRegression(max_iter=2000, random_state=123)
-)
-
-reg_scores = cross_validate(
-    reg_pipe,
-    X_train,
-    y_train,
-    cv=cv,
-    scoring=scoring,
-    return_train_score=True
-)
-
-reg_results = pd.DataFrame({
-    "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-    "Train": [
-        reg_scores["train_accuracy"].mean(),
-        reg_scores["train_precision"].mean(),
-        reg_scores["train_recall"].mean(),
-        reg_scores["train_f1"].mean()
-    ],
-    "Validation": [
-        reg_scores["test_accuracy"].mean(),
-        reg_scores["test_precision"].mean(),
-        reg_scores["test_recall"].mean(),
-        reg_scores["test_f1"].mean()
-    ]
-})
-
-display(reg_results.set_index("Metric").round(3))
+pd.read_csv("../results/tables/cv_logreg.csv", index_col=0)
 ```
 
 As Table 9 shows, the KNN model had a validation accuracy of 0.886, a precision of 0.536, a recall of 0.211 and an F1 score of 0.303. All of these scores are higher than those of the Dummy Classifier.
@@ -346,55 +233,18 @@ As Table 9 shows, the KNN model had a validation accuracy of 0.886, a precision 
 **Table 9.** Cross-validation results of K-Nearest Neighbours.
 
 ```{python}
-knn_pipe = make_pipeline(
-    full_preprocessor,
-    KNeighborsClassifier(n_neighbors=5)
-)
-
-knn_scores = cross_validate(
-    knn_pipe,
-    X_train,
-    y_train,
-    cv=cv,
-    scoring=scoring,
-    return_train_score=True
-)
-
-knn_results = pd.DataFrame({
-    "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-    "Train": [
-        knn_scores["train_accuracy"].mean(),
-        knn_scores["train_precision"].mean(),
-        knn_scores["train_recall"].mean(),
-        knn_scores["train_f1"].mean()
-    ],
-    "Validation": [
-        knn_scores["test_accuracy"].mean(),
-        knn_scores["test_precision"].mean(),
-        knn_scores["test_recall"].mean(),
-        knn_scores["test_f1"].mean()
-    ]
-})
-
-display(knn_results.set_index("Metric").round(3))
+pd.read_csv("../results/tables/cv_knn.csv", index_col=0)
 ```
 
-
-As Table 10 shows, the gap between the training and validation F1 scores of Logistic Regression (about 0.005) is much smaller than that of K-Nearest Neighbours (about 0.13). This suggests that the KNN model may be overfitting. However, improving recall remains an important direction for future model development.
+Comparing Tables 8 and 9, the gap between the training and validation F1 scores of Logistic Regression (about 0.005) is much smaller than that of K-Nearest Neighbours (about 0.13). This suggests that the KNN model may be overfitting. However, improving recall remains an important direction for future model development.
 
 **Table 10.** Validation scores of the three models.
 
 ```{python}
-comparison_df = pd.concat([
-    dummy_results.assign(Model="Dummy"),
-    reg_results.assign(Model="Logistic Regression"),
-    knn_results.assign(Model="KNN")
-], ignore_index=True)
-
-display(comparison_df.pivot(index="Model", columns="Metric", values="Validation")[["Accuracy", "Precision", "Recall", "F1"]].round(3))
+pd.read_csv("../results/tables/cv_comparison.csv", index_col=0)
 ```
 
-Therefore, we chose Logistic Regression as our final model. Although KNN had a slightly higher validation F1 score (0.303 compared with 0.292), Logistic Regression had a higher validation precision (0.641 compared with 0.536) and a much smaller gap between its training and validation F1 scores, which means it is less likely to be overfitting.
+Although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting.
 
 # Results
 
@@ -403,23 +253,7 @@ We fitted the final Logistic Regression model on the whole training set and eval
 **Table 11.** Performance of the final Logistic Regression model on the test set.
 
 ```{python}
-# fit the final model on the whole training set
-reg_pipe.fit(X_train, y_train)
-
-# predict the test set once
-y_pred = reg_pipe.predict(X_test)
-
-test_results = pd.DataFrame({
-    "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-    "Test": [
-        accuracy_score(y_test, y_pred),
-        precision_score(y_test, y_pred, pos_label="yes"),
-        recall_score(y_test, y_pred, pos_label="yes"),
-        f1_score(y_test, y_pred, pos_label="yes")
-    ]
-}).set_index("Metric")
-
-test_results.round(3)
+pd.read_csv("../results/tables/test_scores.csv", index_col=0)
 ```
 
 # Discussion
