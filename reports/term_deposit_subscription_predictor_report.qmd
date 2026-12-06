@@ -208,6 +208,8 @@ One feature requiring special attention was `pdays`, which represents the number
 
 We treated the month of the last contact as a categorical feature, because months have no natural order that matters for subscription, and the subscription rate differed a lot between months (Figure 4). We dropped the day of the month, because treating it as a numeric feature would mean that day 31 is "more" than day 1, and it was not clearly linked to subscription.
 
+For final model selection, we prioritize validation precision and a smaller gap between training and validation F1 scores, aiming to reduce unnecessary client contacts and minimize the risk of overfitting.
+
 We used a Dummy Classifier as the baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours. All three models were evaluated with 5-fold cross-validation.
 
 As Table 7 shows, the Dummy Classifier achieved a validation accuracy of 0.883, but its F1 score was 0, which means that it did not identify any clients who subscribed to a term deposit. This is because it always predicts the most common class ("no"), and 88.3% of the clients in the training set did not subscribe.
@@ -234,7 +236,7 @@ As Table 9 shows, the KNN model had a validation accuracy of 0.886, a precision 
 pd.read_csv("../results/tables/cv_knn.csv", index_col=0)
 ```
 
-As Table 10 shows, the gap between the training and validation F1 scores of Logistic Regression (about 0.005) is much smaller than that of K-Nearest Neighbours (about 0.13). This suggests that the KNN model may be overfitting. However, improving recall remains an important direction for future model development.
+Comparing Tables 8 and 9, the gap between the training and validation F1 scores of Logistic Regression (about 0.005) is much smaller than that of K-Nearest Neighbours (about 0.13). This suggests that the KNN model may be overfitting. However, improving recall remains an important direction for future model development.
 
 **Table 10.** Validation scores of the three models.
 
@@ -242,7 +244,7 @@ As Table 10 shows, the gap between the training and validation F1 scores of Logi
 pd.read_csv("../results/tables/cv_comparison.csv", index_col=0)
 ```
 
-Therefore, we chose Logistic Regression as our final model. Although KNN had a slightly higher validation F1 score (0.303 compared with 0.292), Logistic Regression had a higher validation precision (0.641 compared with 0.536) and a much smaller gap between its training and validation F1 scores, which means it is less likely to be overfitting.
+Although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting.
 
 # Results
 
