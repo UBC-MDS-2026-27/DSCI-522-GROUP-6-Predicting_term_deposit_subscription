@@ -22,22 +22,7 @@ format:
 ---
 
 ```{python}
-import os
-import zipfile
-import requests
 import pandas as pd
-import altair as alt
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler, OneHotEncoder, OrdinalEncoder, FunctionTransformer
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import make_pipeline
-from sklearn.dummy import DummyClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.model_selection import cross_validate, StratifiedKFold
-from sklearn.metrics import make_scorer, precision_score, recall_score, f1_score, accuracy_score
-
-_ = alt.renderers.enable("png", scale_factor=2)
 ```
 
 # Summary
@@ -54,71 +39,19 @@ In this project, we asked whether we can predict if a bank client will subscribe
 
 ## Data
 
-```{python}
-# create the data folders if they don't exist
-os.makedirs("../data/raw", exist_ok=True)
-os.makedirs("../data/processed", exist_ok=True)
-
-# download the zip file from the UCI Machine Learning Repository
-url = "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip"
-zip_path = "../data/raw/bank+marketing.zip"
-
-response = requests.get(url)
-response.raise_for_status()  # stop with an error if the download failed
-with open(zip_path, "wb") as f:
-    f.write(response.content)
-
-with zipfile.ZipFile(zip_path) as z:
-    z.extractall("../data/raw")
-
-with zipfile.ZipFile("../data/raw/bank.zip") as z:
-    z.extractall("../data/raw")
-```
-
-```{python}
-# read in the full data set
-bank = pd.read_csv("../data/raw/bank-full.csv", sep=";")
-```
+We downloaded the data from the UCI Machine Learning Repository with our `download_data.py` script. Before using the data, our `validate_split_data.py` script checks it against the 11 items of the data validation checklist, including the column names and types, missing values, duplicate rows, value ranges, category levels, the target distribution and correlations between the features and with the target (on the training data only). The script stops with an error if any check fails, so the analysis only runs on data that passed every check.
 
 Before cleaning the data, we checked that the download was complete and that the file has no empty cells or duplicate rows (Table 1). These checks only confirm that the file was read correctly, so they do not use any information that could influence our modelling decisions.
 
 **Table 1.** Basic checks of the full data set.
 
 ```{python}
-pd.DataFrame({
-    "Check": ["Number of rows", "Number of columns", "Empty cells", "Duplicate rows"],
-    "Result": [
-        bank.shape[0],
-        bank.shape[1],
-        bank.isna().sum().sum(),
-        bank.duplicated().sum()
-    ]
-}).set_index("Check")
+pd.read_csv("../results/tables/data_checks.csv", index_col=0)
 ```
 
 We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data.
 
-```{python}
-# drop duration: it is only known after the call ends,
-# so it cannot be used to predict before calling a client
-bank_clean = bank.drop(columns=["duration"])
-bank_clean.to_csv("../data/processed/bank_clean.csv", index=False)
-```
-
 We then split the data into a training set (80%) and a test set (20%). We split the data before any further exploration, so that the test set does not influence any decision we make. Because only a small share of clients subscribed to a term deposit, we used a stratified split, which keeps the same proportion of subscribers in both sets.
-
-```{python}
-# split the data into training (80%) and test (20%) sets
-bank_train, bank_test = train_test_split(
-    bank_clean,
-    test_size=0.2,
-    stratify=bank_clean["y"],
-    random_state=522
-)
-
-bank_train.to_csv("../data/processed/bank_train.csv", index=False)
-bank_test.to_csv("../data/processed/bank_test.csv", index=False)
-```
 
 ## Data quality in the training set
 
