@@ -1,10 +1,15 @@
-"""Download and extract the Bank Marketing data set from UCI.
+r"""Download and extract the Bank Marketing data set from UCI.
 
 Downloads the zip file, extracts it, and then extracts the bank.zip inside it.
 
 Reads: the UCI URL (given with --url)
 Writes: bank-full.csv (plus the zip files) to the --write-to folder
 Owner: Abdul (see issue #68)
+
+Example:
+    docker compose run --rm analysis-env uv run python scripts/download_data.py \
+        --url https://archive.ics.uci.edu/static/public/222/bank+marketing.zip \
+        --write-to data/raw
 """
 
 import os
