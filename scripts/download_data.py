@@ -50,6 +50,13 @@ def main(url, write_to):
     with zipfile.ZipFile(inner_zip) as z:
         z.extractall(write_to)
 
+    # stop with an error if the data file we need is not in the zip
+    data_path = os.path.join(write_to, "bank-full.csv")
+    if not os.path.isfile(data_path):
+        raise click.ClickException(
+            f"Expected {data_path} after extracting, but it was not found."
+        )
+
 
 if __name__ == "__main__":
     main()
