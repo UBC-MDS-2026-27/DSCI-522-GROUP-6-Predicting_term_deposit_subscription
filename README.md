@@ -19,7 +19,7 @@ The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-
 To make our results easy to reproduce, all of the software for this project is packaged in a Docker image called [muhighmin/dsci-522-group-6-predicting_term_deposit_subscription](https://hub.docker.com/r/muhighmin/dsci-522-group-6-predicting_term_deposit_subscription). This means the only tools you need on your own computer are Git and Docker Desktop.
 
 ### 1. Install the required software
-Download and install [Git](https://git-scm.com/) and [Docker Desktop](https://docs.docker.com/get-docker/) for your operating system. If you are using Windows, make sure to use Git Bash. Docker Desktop must be running before you run the commands in steps 4 and 5, or they will fail with a connection error.
+Download and install [Git](https://git-scm.com/) and [Docker Desktop](https://docs.docker.com/get-docker/) for your operating system. If you are using Windows, make sure to use Git Bash. Docker Desktop must be running before you run the commands in steps 4 to 6, or they will fail with a connection error.
 
 ### 2. Get a copy of the project
 Open a terminal and run:
@@ -51,14 +51,49 @@ The command below downloads our project's image from Docker Hub. It may take a f
 docker compose pull
 ```
 
-### 5. Reproduce the analysis
-To run the full analysis and build the report inside the container, use:
+### 5. Run the analysis
+
+The analysis is split into five scripts in the `scripts/` folder. Run them in sequence, because each script reads the files that the previous one wrote. Each command is one line, so it works in Git Bash, the Mac Terminal and Linux. Because of `--rm`, the container is removed by itself after each command.
+
+First, download the raw data from the UCI Machine Learning Repository (you need an Internet connection):
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://archive.ics.uci.edu/static/public/222/bank+marketing.zip --write-to data/raw
+```
+
+Next, validate the raw data, drop the `duration` column, and split it into training and test sets. If the data fails any of the 11 validation checks, the script stops with an error and writes nothing:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/validate_split_data.py --raw-data data/raw/bank-full.csv --data-to data/processed --table-to results/tables --seed 522
+```
+
+Then create the exploratory data analysis (EDA) tables and figures from the training data:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/eda.py --training-data data/processed/bank_train.csv --table-to results/tables --figure-to results/figures
+```
+
+Compare the three models with cross-validation, and fit the final Logistic Regression model on the training data:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/fit_model.py --training-data data/processed/bank_train.csv --model-to results/models --table-to results/tables --seed 123
+```
+
+Finally, evaluate the final model on the test data:
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/evaluate_model.py --test-data data/processed/bank_test.csv --model-from results/models/bank_logreg.pickle --table-to results/tables
+```
+
+The scripts replace the files in `data/` and `results/`. To see what each option of a script means, run the script with `--help`.
+
+### 6. Render the report
 
 ```bash
 docker compose run --rm analysis-env uv run quarto render reports/term_deposit_subscription_predictor_report.qmd
 ```
 
-This command repeats every step of the analysis. The data is downloaded fresh from the UCI Machine Learning Repository, so make sure you are connected to the internet. Running it replaces the files in `data/raw` and `data/processed` and the report files `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf`. The `--rm` option deletes the container as soon as the render is finished, so you do not have to shut it down yourself.
+The report reads the tables and figures in `results/` and computes nothing itself. It is written to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf`, replacing the versions in this repository.
 
 ## Contributing
 To set up a development environment, add a new package or update the published report, follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md).
