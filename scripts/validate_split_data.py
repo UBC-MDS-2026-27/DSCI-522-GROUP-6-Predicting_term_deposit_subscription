@@ -2,8 +2,9 @@
 
 Runs one or more checks for each of the 11 items on the data validation
 checklist, and stops with an error before writing anything if a check
-fails. Then drops the duration column and splits the data into stratified
-training (80%) and test (20%) sets.
+fails. Then drops the duration column, removes the rows that become
+duplicates without it, and splits the data into stratified training (80%)
+and test (20%) sets.
 
 Reads: the raw data file (given with --raw-data)
 Writes: bank_train.csv and bank_test.csv to the --data-to folder,
@@ -22,6 +23,7 @@ from sklearn.model_selection import train_test_split
 # let Python find the src/ folder in the root of the repository
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from src.find_correlated_pairs import find_correlated_pairs
+from src.drop_columns_and_duplicates import drop_columns_and_duplicates
 
 # the 17 columns we expect, in order (from bank-names.txt)
 COLUMN_NAMES = [
@@ -218,7 +220,7 @@ def main(raw_data, data_to, table_to, seed):
                 "Number of rows",
                 "Number of columns",
                 "Empty cells",
-                "Duplicate rows",
+                "Duplicate rows (raw data)",
             ],
             "Result": [
                 bank.shape[0],
@@ -230,8 +232,15 @@ def main(raw_data, data_to, table_to, seed):
     )
 
     # clean: drop duration, which is only known after the call ends,
-    # so it can't be used to predict before calling a client
-    bank = bank.drop(columns=["duration"])
+    # so it can't be used to predict before calling a client. Some rows
+    # differ only in duration, so they become identical once it is dropped:
+    # remove these duplicates, so the same row can't end up in both the
+    # training and the test set.
+    bank, duplicates_removed = drop_columns_and_duplicates(bank, ["duration"])
+    data_checks.loc[len(data_checks)] = [
+        "Duplicate rows after dropping duration (removed)",
+        duplicates_removed,
+    ]
 
     # check 9: the target follows the expected distribution
     class_shares = (

@@ -50,11 +50,11 @@ Before cleaning the data, we checked that the download was complete and that the
 
 ```{python}
 #| label: tbl-data-checks
-#| tbl-cap: Basic checks of the full data set.
+#| tbl-cap: Basic checks of the full data set, and the duplicate rows removed after dropping duration.
 pd.read_csv("../results/tables/data_checks.csv", index_col=0)
 ```
 
-We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data.
+We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data. Some rows differ only in the call duration, so once it was removed, 16 rows became identical to another row (@tbl-data-checks). We kept the first copy of each and removed the others before splitting the data, so that the same row cannot appear in both the training and the test set.
 
 We then split the data into a training set (80%) and a test set (20%). We split the data before any further exploration, so that the test set does not influence any decision we make. Because only a small share of clients subscribed to a term deposit, we used a stratified split, which keeps the same proportion of subscribers in both sets.
 
