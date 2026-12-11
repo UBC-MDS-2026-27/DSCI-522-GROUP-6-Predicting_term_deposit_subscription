@@ -39,11 +39,10 @@ from sklearn.preprocessing import (
     StandardScaler,
 )
 
-from preprocessing import transform_pdays
-
 # Add the project root to the Python path to import functions from src/.
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from src.cross_validate_model import cross_validate_model
+from src.transform_pdays import transform_pdays
 
 
 @click.command()
