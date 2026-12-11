@@ -72,10 +72,11 @@ results/tables/test_scores.csv : data/processed/bank_test.csv \
 		--table-to results/tables
 
 # 6. Render the report to HTML and PDF. It depends on its source, the
-# Quarto settings, and every table and figure it reads.
+# Quarto settings, bibliography and every table and figure it reads.
 reports/term_deposit_subscription_predictor_report.html \
 reports/term_deposit_subscription_predictor_report.pdf &: \
     reports/term_deposit_subscription_predictor_report.qmd _quarto.yml \
+	reports/references.bib \
     results/tables/data_checks.csv results/tables/unknown_counts.csv \
     results/tables/unknown_poutcome.csv results/tables/target_counts.csv \
     results/tables/numeric_summary.csv results/tables/categorical_summary.csv \
