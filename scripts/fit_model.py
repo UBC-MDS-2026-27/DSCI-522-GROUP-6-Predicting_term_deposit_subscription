@@ -140,9 +140,7 @@ def main(training_data, model_to, table_to, seed):
     )
 
     # Use the shared helper to calculate mean train and validation scores.
-    dummy_results = cross_validate_model(
-        dummy_pipe, X_train, y_train, cv, scoring
-    )
+    dummy_results = cross_validate_model(dummy_pipe, X_train, y_train, cv, scoring)
 
     dummy_results.set_index("Metric").round(3).to_csv(
         os.path.join(table_to, "cv_dummy.csv")
@@ -154,9 +152,7 @@ def main(training_data, model_to, table_to, seed):
         LogisticRegression(max_iter=2000, random_state=seed),
     )
 
-    reg_results = cross_validate_model(
-        reg_pipe, X_train, y_train, cv, scoring
-    )
+    reg_results = cross_validate_model(reg_pipe, X_train, y_train, cv, scoring)
 
     reg_results.set_index("Metric").round(3).to_csv(
         os.path.join(table_to, "cv_logreg.csv")
@@ -168,9 +164,7 @@ def main(training_data, model_to, table_to, seed):
         KNeighborsClassifier(n_neighbors=5),
     )
 
-    knn_results = cross_validate_model(
-        knn_pipe, X_train, y_train, cv, scoring
-    )
+    knn_results = cross_validate_model(knn_pipe, X_train, y_train, cv, scoring)
 
     knn_results.set_index("Metric").round(3).to_csv(
         os.path.join(table_to, "cv_knn.csv")

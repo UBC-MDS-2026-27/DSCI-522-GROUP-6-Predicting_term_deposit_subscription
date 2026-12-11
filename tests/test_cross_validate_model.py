@@ -34,12 +34,8 @@ def scoring():
     # Match the positive-class scoring used in scripts/fit_model.py.
     return {
         "accuracy": "accuracy",
-        "precision": make_scorer(
-            precision_score, pos_label="yes", zero_division=0
-        ),
-        "recall": make_scorer(
-            recall_score, pos_label="yes", zero_division=0
-        ),
+        "precision": make_scorer(precision_score, pos_label="yes", zero_division=0),
+        "recall": make_scorer(recall_score, pos_label="yes", zero_division=0),
         "f1": make_scorer(f1_score, pos_label="yes", zero_division=0),
     }
 
@@ -81,12 +77,8 @@ def test_matches_sklearn_cross_validation_means(bank_like, cv, scoring):
     # Check that each output value is the mean across CV folds.
     for metric in ["accuracy", "precision", "recall", "f1"]:
         row = result.loc[result["Metric"] == metric.capitalize()].iloc[0]
-        assert row["Train"] == pytest.approx(
-            raw_scores[f"train_{metric}"].mean()
-        )
-        assert row["Validation"] == pytest.approx(
-            raw_scores[f"test_{metric}"].mean()
-        )
+        assert row["Train"] == pytest.approx(raw_scores[f"train_{metric}"].mean())
+        assert row["Validation"] == pytest.approx(raw_scores[f"test_{metric}"].mean())
 
 
 def test_expected_dummy_accuracy(bank_like, cv, scoring):
@@ -95,9 +87,7 @@ def test_expected_dummy_accuracy(bank_like, cv, scoring):
         DummyClassifier(strategy="most_frequent"), X, y, cv, scoring
     )
 
-    accuracy = result.loc[
-        result["Metric"] == "Accuracy", "Validation"
-    ].iloc[0]
+    accuracy = result.loc[result["Metric"] == "Accuracy", "Validation"].iloc[0]
 
     # Each validation fold is balanced, so always predicting one class
     # produces an accuracy of 0.5.
@@ -109,9 +99,7 @@ def test_does_not_modify_input_data(bank_like, cv, scoring):
     original_X = X.copy(deep=True)
     original_y = y.copy(deep=True)
 
-    cross_validate_model(
-        DummyClassifier(strategy="most_frequent"), X, y, cv, scoring
-    )
+    cross_validate_model(DummyClassifier(strategy="most_frequent"), X, y, cv, scoring)
 
     pd.testing.assert_frame_equal(X, original_X)
     pd.testing.assert_series_equal(y, original_y)
@@ -131,9 +119,7 @@ def test_two_fold_cross_validation(bank_like, cv, scoring):
     assert result["Validation"].notna().all()
 
 
-def test_all_negative_predictions_have_zero_positive_scores(
-    bank_like, cv, scoring
-):
+def test_all_negative_predictions_have_zero_positive_scores(bank_like, cv, scoring):
     X, y = bank_like
     result = cross_validate_model(
         DummyClassifier(strategy="constant", constant="no"),
@@ -145,9 +131,7 @@ def test_all_negative_predictions_have_zero_positive_scores(
 
     # A model predicting only "no" has zero precision, recall, and F1
     # for the positive class "yes".
-    positive_metrics = result[result["Metric"].isin(
-        ["Precision", "Recall", "F1"]
-    )]
+    positive_metrics = result[result["Metric"].isin(["Precision", "Recall", "F1"])]
 
     assert (positive_metrics["Validation"] == 0).all()
 
@@ -190,7 +174,11 @@ def test_single_feature_input(bank_like, cv, scoring):
 
 def test_invalid_model_raises_error(bank_like, cv, scoring):
     X, y = bank_like
-    with pytest.raises((TypeError, ValueError)):
+
+    with pytest.raises(
+        TypeError,
+        match="model must be a scikit-learn-compatible estimator with a fit method",
+    ):
         cross_validate_model("not_a_model", X, y, cv, scoring)
 
 
@@ -198,9 +186,7 @@ def test_invalid_model_raises_error(bank_like, cv, scoring):
 def test_invalid_cv_raises_error(bank_like, scoring, invalid_cv):
     X, y = bank_like
     with pytest.raises(ValueError):
-        cross_validate_model(
-            DummyClassifier(), X, y, invalid_cv, scoring
-        )
+        cross_validate_model(DummyClassifier(), X, y, invalid_cv, scoring)
 
 
 def test_missing_required_scoring_metric_raises_error(bank_like, cv):
@@ -208,8 +194,9 @@ def test_missing_required_scoring_metric_raises_error(bank_like, cv):
 
     incomplete_scoring = {"accuracy": "accuracy"}
 
-    # The helper expects all four metrics when building the results table.
-    with pytest.raises(KeyError):
-        cross_validate_model(
-            DummyClassifier(), X, y, cv, incomplete_scoring
-        )
+    # Missing required metrics should produce a clear error message.
+    with pytest.raises(
+        ValueError,
+        match="scoring is missing required metrics: precision, recall, f1",
+    ):
+        cross_validate_model(DummyClassifier(), X, y, cv, incomplete_scoring)
