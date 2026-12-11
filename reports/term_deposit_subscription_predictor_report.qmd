@@ -153,9 +153,11 @@ One feature requiring special attention was `pdays`, which represents the number
 
 We treated the month of the last contact as a categorical feature, because months have no natural order that matters for subscription, and the subscription rate differed a lot between months (@fig-categorical-many-rates). We dropped the day of the month, because treating it as a numeric feature would mean that day 31 is "more" than day 1, and it was not clearly linked to subscription.
 
-For final model selection, we prioritize validation precision and a smaller gap between training and validation F1 scores, aiming to reduce unnecessary client contacts and minimize the risk of overfitting.
+We used a Dummy Classifier with the `most_frequent` strategy as our baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours (KNN). Logistic Regression was chosen as an interpretable linear classification model that provides predicted probabilities, while KNN was included as a non-parametric alternative that can capture local patterns in the feature space. This comparison allowed us to assess two different approaches to predicting term deposit subscriptions.
 
-We used a Dummy Classifier as the baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours. All three models were evaluated with 5-fold cross-validation.
+All three models were evaluated using 5-fold cross-validation. We set `max_iter=2000` for Logistic Regression to allow more iterations for convergence and specified `n_neighbors=5` for KNN. Other model hyperparameters were left at their default values, and no systematic hyperparameter search was performed. Therefore, these results represent an initial comparison rather than fully optimized models.
+
+For final model selection, we prioritized validation precision and a smaller gap between training and validation F1 scores. Higher precision helps reduce unnecessary client contacts, while a smaller training-validation F1 gap provides some evidence of better generalization. The cross-validation results are shown in @tbl-cv-dummy, @tbl-cv-logreg, and @tbl-cv-knn.
 
 As @tbl-cv-dummy shows, the Dummy Classifier achieved a validation accuracy of 0.883, but its F1 score was 0, which means that it did not identify any clients who subscribed to a term deposit. This is because it always predicts the most common class ("no"), and 88.3% of the clients in the training set did not subscribe.
 
