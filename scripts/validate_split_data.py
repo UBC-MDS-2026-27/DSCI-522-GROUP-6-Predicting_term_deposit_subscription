@@ -12,11 +12,16 @@ Owner: Abdul (see issue #68)
 """
 
 import os
+import sys
 
 import click
 import pandas as pd
 import pandera.pandas as pa
 from sklearn.model_selection import train_test_split
+
+# let Python find the src/ folder in the root of the repository
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.find_correlated_pairs import find_correlated_pairs
 
 # the 17 columns we expect, in order (from bank-names.txt)
 COLUMN_NAMES = [
@@ -260,16 +265,11 @@ def main(raw_data, data_to, table_to, seed):
         )
 
     # check 11: no anomalous correlations between features
-    feature_corr = bank_train[numeric_features].corr().abs()
-    pairs = [
-        f"{a} and {b}: {feature_corr.loc[a, b]:.3f}"
-        for i, a in enumerate(numeric_features)
-        for b in numeric_features[i + 1 :]
-        if feature_corr.loc[a, b] > MAX_FEATURE_CORRELATION
-    ]
-    if pairs:
+    pairs = find_correlated_pairs(bank_train[numeric_features], MAX_FEATURE_CORRELATION)
+    if not pairs.empty:
         raise click.ClickException(
-            "Anomalous correlations between these features:\n" + "\n".join(pairs)
+            "Anomalous correlations between these features:\n"
+            + pairs.to_string(index=False)
         )
 
     os.makedirs(data_to, exist_ok=True)

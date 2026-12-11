@@ -29,7 +29,7 @@ data/raw/bank-full.csv : scripts/download_data.py
 # `&:` (a grouped target) means one run of the command makes all the
 # targets before it, so Make runs it once, not once per target.
 data/processed/bank_train.csv data/processed/bank_test.csv results/tables/data_checks.csv &: \
-    data/raw/bank-full.csv scripts/validate_split_data.py
+    data/raw/bank-full.csv scripts/validate_split_data.py src/find_correlated_pairs.py
 	uv run python scripts/validate_split_data.py \
 		--raw-data data/raw/bank-full.csv \
 		--data-to data/processed \
