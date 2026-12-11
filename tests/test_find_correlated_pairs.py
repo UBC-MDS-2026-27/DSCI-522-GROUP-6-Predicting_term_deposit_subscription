@@ -76,7 +76,7 @@ def test_non_numeric_column_raises_error(bank_like):
         find_correlated_pairs(bank_like, 0.9)
 
 
-@pytest.mark.parametrize("threshold", [-0.1, 1.5])
+@pytest.mark.parametrize("threshold", [-0.1, 1.5, float("nan")])
 def test_threshold_out_of_range_raises_error(bank_like, threshold):
     with pytest.raises(ValueError, match="between 0 and 1"):
         find_correlated_pairs(bank_like, threshold)
