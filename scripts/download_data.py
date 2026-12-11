@@ -1,9 +1,11 @@
 r"""Download and extract the Bank Marketing data set from UCI.
 
-Downloads the zip file, extracts it, and then extracts the bank.zip inside it.
+Downloads the zip file, extracts only bank.zip from it, and then extracts
+only bank-full.csv and bank-names.txt from bank.zip.
 
 Reads: the UCI URL (given with --url)
-Writes: bank-full.csv (plus the zip files) to the --write-to folder
+Writes: bank-full.csv and bank-names.txt (plus the two zip files) to the
+        --write-to folder
 Owner: Abdul (see issue #68)
 
 Example:
@@ -17,6 +19,9 @@ import zipfile
 
 import click
 import requests
+
+# the only files we use from bank.zip
+FILES_WE_USE = ["bank-full.csv", "bank-names.txt"]
 
 
 @click.command()
@@ -46,14 +51,23 @@ def main(url, write_to):
     if not zipfile.is_zipfile(zip_path):
         raise click.ClickException(f"The file at {url} is not a zip archive.")
 
-    # extract the outer zip (bank+marketing.zip), which contains bank.zip
+    # the outer archive also has bank-additional.zip, which we don't use
     with zipfile.ZipFile(zip_path) as z:
-        z.extractall(write_to)
+        if "bank.zip" not in z.namelist():
+            raise click.ClickException(f"bank.zip was not found inside {zip_path}.")
+        z.extract("bank.zip", write_to)
 
-    # extract bank.zip, which contains bank-full.csv
+    # bank.zip also has bank.csv (a smaller sample of bank-full.csv),
+    # which we don't use, so extract only the two files we need
     inner_zip = os.path.join(write_to, "bank.zip")
     with zipfile.ZipFile(inner_zip) as z:
-        z.extractall(write_to)
+        missing = [name for name in FILES_WE_USE if name not in z.namelist()]
+        if missing:
+            raise click.ClickException(
+                f"These files were not found inside bank.zip: {', '.join(missing)}"
+            )
+        for name in FILES_WE_USE:
+            z.extract(name, write_to)
 
     # stop with an error if the data file we need is not in the zip
     data_path = os.path.join(write_to, "bank-full.csv")
