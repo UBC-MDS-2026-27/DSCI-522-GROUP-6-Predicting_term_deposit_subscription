@@ -113,12 +113,7 @@ use the `Makefile`:
 docker compose run --rm analysis-env make all
 ```
 
-This reruns only the steps whose scripts or input data have changed, renders
-the report, and copies it to `docs/index.html`. Always regenerate the results
-this way: rendering the report on its own (`quarto render`) only reads the
-tables and figures in `results/`, so it would show out-of-date results if you
-changed a script. To start again from scratch, run
-`docker compose run --rm analysis-env make clean` first.
+This runs only the steps whose outputs are missing or whose inputs (scripts, data, functions in `src/`, or the report source) have changed, including rendering the report and copying it to `docs/index.html`. Always regenerate the results this way: rendering the report on its own (`quarto render`) only reads the tables and figures in `results/`, so it would show out-of-date results if you changed a script. To start again from scratch, run `docker compose run --rm analysis-env make clean` first.
 
 ## Adding or Updating a Package
 
