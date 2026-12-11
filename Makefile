@@ -51,11 +51,11 @@ results/figures/poutcome_rates.png results/figures/numeric_boxplots.png &: \
 
 # 4. Compare the models with cross-validation and fit the final Logistic
 # Regression on the training data. The model uses transform_pdays from
-# preprocessing.py, so that file is a dependency too.
+# src/transform_pdays.py, so that file is a dependency too.
 results/models/bank_logreg.pickle results/tables/cv_dummy.csv \
 results/tables/cv_logreg.csv results/tables/cv_knn.csv \
 results/tables/cv_comparison.csv &: \
-    data/processed/bank_train.csv scripts/fit_model.py scripts/preprocessing.py \
+    data/processed/bank_train.csv scripts/fit_model.py src/transform_pdays.py \
     src/cross_validate_model.py
 	uv run python scripts/fit_model.py \
 		--training-data data/processed/bank_train.csv \
@@ -64,9 +64,9 @@ results/tables/cv_comparison.csv &: \
 		--seed 123
 
 # 5. Evaluate the final model on the test data. Loading the model needs
-# transform_pdays from preprocessing.py.
+# transform_pdays from src/transform_pdays.py.
 results/tables/test_scores.csv : data/processed/bank_test.csv \
-    results/models/bank_logreg.pickle scripts/evaluate_model.py scripts/preprocessing.py
+    results/models/bank_logreg.pickle scripts/evaluate_model.py src/transform_pdays.py
 	uv run python scripts/evaluate_model.py \
 		--test-data data/processed/bank_test.csv \
 		--model-from results/models/bank_logreg.pickle \
