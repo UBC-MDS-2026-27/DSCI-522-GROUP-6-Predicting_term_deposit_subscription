@@ -106,11 +106,19 @@ git config --global user.email "you@example.com"
 
 More detail: [Working in a container over ssh with Positron](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/containers-ssh-positron.html).
 
-To re-run the analysis and render the report without opening the container:
+To re-run the analysis and render the report without opening the container,
+use the `Makefile`:
 
 ```bash
-docker compose run --rm analysis-env uv run quarto render reports/term_deposit_subscription_predictor_report.qmd
+docker compose run --rm analysis-env make all
 ```
+
+This reruns only the steps whose scripts or input data have changed, renders
+the report, and copies it to `docs/index.html`. Always regenerate the results
+this way: rendering the report on its own (`quarto render`) only reads the
+tables and figures in `results/`, so it would show out-of-date results if you
+changed a script. To start again from scratch, run
+`docker compose run --rm analysis-env make clean` first.
 
 ## Adding or Updating a Package
 
@@ -125,10 +133,13 @@ Then merge the branch into `main` in a pull request. The merge triggers the work
 
 ## Publishing the Report
 
-The report on GitHub Pages is a copy of the rendered report at `docs/index.html`. Each time you re-render the report, copy it there again, commit, and push:
+The report on GitHub Pages is a copy of the rendered report at
+`docs/index.html`. `make all` updates this copy for you (its `publish` step
+copies the rendered report there). After running it, commit and push the
+published report:
 
 ```bash
-cp reports/term_deposit_subscription_predictor_report.html docs/index.html
+docker compose run --rm analysis-env make all
 git add docs/index.html
 git commit -m "Update published report"
 git push
@@ -151,10 +162,13 @@ git push
 
 3. Keep each PR focused on one independent change. Do not commit directly to `main`.
 
-4. If your changes affect the report or its analysis, render the Quarto source to confirm it runs successfully:
+4. If your changes affect the scripts, the report or its analysis, run the
+   whole pipeline to confirm it still works, and run the tests if you changed
+   a function in `src/`:
 
    ```bash
-   docker compose run --rm analysis-env uv run quarto render reports/term_deposit_subscription_predictor_report.qmd
+   docker compose run --rm analysis-env make all
+   docker compose run --rm analysis-env uv run python -m pytest
    ```
 
 5. Review your changes and check for unintended files before committing or pushing:
