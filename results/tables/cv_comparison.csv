@@ -1,4 +1,4 @@
 Model,Accuracy,Precision,Recall,F1
 Dummy,0.883,0.0,0.0,0.0
-KNN,0.886,0.536,0.211,0.303
-Logistic Regression,0.893,0.641,0.189,0.292
+KNN,0.886,0.531,0.216,0.307
+Logistic Regression,0.893,0.645,0.186,0.289
