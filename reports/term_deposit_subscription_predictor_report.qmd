@@ -50,11 +50,11 @@ Before cleaning the data, we checked that the download was complete and that the
 
 ```{python}
 #| label: tbl-data-checks
-#| tbl-cap: Basic checks of the full data set.
+#| tbl-cap: Basic checks of the full data set, and the duplicate rows removed after dropping duration.
 pd.read_csv("../results/tables/data_checks.csv", index_col=0)
 ```
 
-We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data.
+We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data. Some rows differ only in the call duration, so once it was removed, 16 rows became identical to another row (@tbl-data-checks). We kept the first copy of each and removed the others before splitting the data, so that the same row cannot appear in both the training and the test set.
 
 We then split the data into a training set (80%) and a test set (20%). We split the data before any further exploration, so that the test set does not influence any decision we make. Because only a small share of clients subscribed to a term deposit, we used a stratified split, which keeps the same proportion of subscribers in both sets.
 
@@ -153,9 +153,11 @@ One feature requiring special attention was `pdays`, which represents the number
 
 We treated the month of the last contact as a categorical feature, because months have no natural order that matters for subscription, and the subscription rate differed a lot between months (@fig-categorical-many-rates). We dropped the day of the month, because treating it as a numeric feature would mean that day 31 is "more" than day 1, and it was not clearly linked to subscription.
 
-For final model selection, we prioritize validation precision and a smaller gap between training and validation F1 scores, aiming to reduce unnecessary client contacts and minimize the risk of overfitting.
+We used a Dummy Classifier with the `most_frequent` strategy as our baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours (KNN). Logistic Regression was chosen as an interpretable linear classification model that provides predicted probabilities, while KNN was included as a non-parametric alternative that can capture local patterns in the feature space. This comparison allowed us to assess two different approaches to predicting term deposit subscriptions.
 
-We used a Dummy Classifier as the baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours. All three models were evaluated with 5-fold cross-validation.
+All three models were evaluated using 5-fold cross-validation. We set `max_iter=2000` for Logistic Regression to allow more iterations for convergence and specified `n_neighbors=5` for KNN. Other model hyperparameters were left at their default values, and no systematic hyperparameter search was performed because our goal at this stage was to establish an initial comparison between the baseline and candidate models rather than optimize each model individually. Therefore, these results represent an initial comparison rather than fully optimized models.
+
+For final model selection, we prioritized validation precision and a smaller gap between training and validation F1 scores. Higher precision helps reduce unnecessary client contacts, while a smaller training-validation F1 gap provides some evidence of better generalization. The cross-validation results are shown in @tbl-cv-dummy, @tbl-cv-logreg, and @tbl-cv-knn.
 
 As @tbl-cv-dummy shows, the Dummy Classifier achieved a validation accuracy of 0.883, but its F1 score was 0, which means that it did not identify any clients who subscribed to a term deposit. This is because it always predicts the most common class ("no"), and 88.3% of the clients in the training set did not subscribe.
 
@@ -193,7 +195,7 @@ Comparing @tbl-cv-logreg and @tbl-cv-knn, the gap between the training and valid
 pd.read_csv("../results/tables/cv_comparison.csv", index_col=0)
 ```
 
-Although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting.
+As summarized in @tbl-cv-comparison, although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting. We prioritized precision because unnecessary client calls incur costs, while recognizing that this choice comes at the expense of identifying fewer potential subscribers. As discussed below, improving recall through class weighting or decision-threshold adjustment is an important direction for future work.
 
 # Results
 
