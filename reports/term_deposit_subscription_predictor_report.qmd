@@ -1,8 +1,10 @@
 ---
 title: "Predicting term deposit subscription"
 author: "Abdulrahman Aleid, Ahmed Muhaimin Choudhury, David Wu"
-date: "2026/11/18"
+date: today
 jupyter: python3
+execute:
+  echo: false
 format:
   html:
     embed-resources: true
