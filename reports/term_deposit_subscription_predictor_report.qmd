@@ -5,6 +5,8 @@ date: today
 jupyter: python3
 execute:
   echo: false
+bibliography: references.bib
+reference-section-title: References
 format:
   html:
     embed-resources: true
@@ -33,15 +35,15 @@ In this project, we built a classification model to predict whether a bank clien
 
 # Introduction
 
-A term deposit is a bank account where a client keeps money for a fixed period of time and earns a fixed interest rate, but usually cannot withdraw the money early without paying a penalty. Term deposits are useful for banks because they give the bank a stable source of money that it can use, for example, to give loans. To sell term deposits, banks often run direct marketing campaigns, in which staff call clients and offer them the product. However, most clients who are contacted do not subscribe, so calling everyone costs the bank a lot of time and money, and may also annoy clients. A model that can predict which clients are likely to subscribe could help the bank decide which clients to prioritize.
+A term deposit is a bank account where a client keeps money for a fixed period of time and earns a fixed interest rate, but usually cannot withdraw the money early without paying a penalty. Term deposits can provide banks with a relatively stable source of funding. Banks use direct marketing campaigns, including telephone calls, to promote term deposit products to potential customers [@moro2014telemarketing]. However, many contacted clients do not subscribe, making bank telemarketing campaigns potentially costly and inefficient. Predictive models can help banks identify clients who are more likely to subscribe and prioritize marketing contacts [@moro2014telemarketing].
 
-In this project, we asked whether we can predict if a bank client will subscribe to a term deposit, using only information the bank has before calling the client. We used the Bank Marketing data set from the UCI Machine Learning Repository, which contains data from phone marketing campaigns of a Portuguese bank (Moro, Rita, and Cortez 2014). Each row in the data set represents one client who was contacted during a campaign, and includes information about the client, such as their age and type of job, and about the contact, such as the month of the call. The target is whether the client subscribed to a term deposit (yes or no).
+In this project, we asked whether we can predict if a bank client will subscribe to a term deposit, using only information the bank has before calling the client. We used the Bank Marketing data set from the UCI Machine Learning Repository, which contains data from phone marketing campaigns of a Portuguese bank [@moro2014dataset]. Each row in the data set represents one client who was contacted during a campaign, and includes information about the client, such as their age and type of job, and about the contact, such as the month of the call. The target is whether the client subscribed to a term deposit (yes or no).
 
 # Methods
 
 ## Data
 
-We downloaded the data from the UCI Machine Learning Repository with our `download_data.py` script. Before using the data, our `validate_split_data.py` script checks it against the 11 items of the data validation checklist, including the column names and types, missing values, duplicate rows, value ranges, category levels, the target distribution and correlations between the features and with the target (on the training data only). The script stops with an error if any check fails, so the analysis only runs on data that passed every check.
+We downloaded the Bank Marketing dataset from the UCI Machine Learning Repository [@moro2014dataset] using our `download_data.py script`. Before using the data, our `validate_split_data.py` script checks it against the 11 items of the data validation checklist, including the column names and types, missing values, duplicate rows, value ranges, category levels, the target distribution and correlations between the features and with the target (on the training data only). The script stops with an error if any check fails, so the analysis only runs on data that passed every check.
 
 Before cleaning the data, we checked that the download was complete and that the file has no empty cells or duplicate rows (@tbl-data-checks). These checks only confirm that the file was read correctly, so they do not use any information that could influence our modelling decisions.
 
@@ -141,7 +143,7 @@ In the descriptive summary (@tbl-numeric-summary), the means of balance and camp
 
 
 ## Analysis
-The Python programming language (Van Rossum and Drake 2009) and the following Python packages were used to perform the analysis: requests (Reitz 2011), zipfile (Van Rossum and Drake 2009), pandas (McKinney 2010), Altair (VanderPlas et al. 2018) and scikit-learn (Pedregosa et al. 2011). The code used to perform the analysis and create this report can be found here: <https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription>.
+The analysis was conducted using the Python programming language [@pythonsoftware]. The main Python packages used in this project include Requests [@pythonrequests] for downloading data, pandas [@mckinney2010pandas] for data manipulation, scikit-learn [@pedregosa2011sklearn] for machine learning, and Altair [@vanderplas2018altair] for data visualization. VegaFusion [@kruchten2022vegafusion] was used to support visualizations involving larger datasets. PyArrow [@apachearrow] and vl-convert-python [@vlconvertpython] were also included in the project's software environment to support data processing and visualization workflows. The Python standard library's zipfile module was used to extract downloaded files. The code used to perform the analysis and create this report can be found here: https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription.
 
 First, we examined the features based on their definitions and relevance to predicting term deposit subscriptions. The duration feature represents the duration of the last contact with a client, measured in seconds. Since this information is only available after a call has taken place, including it would introduce data leakage when predicting whether a client will subscribe before making the call. Therefore, we excluded duration from the analysis. 
 
@@ -214,17 +216,3 @@ For future work, more can be done with hyperparameter tuning, such as changing k
 ## Limitations
 
 Our analysis has several limitations. First, the data comes from a single Portuguese bank and cover a limited time period, so our results may not generalize to other banks, other countries, or other economic conditions. Whether a client subscribes to a term deposit depends partly on interest rates and the wider economy, which were not constant over the period this data was collected, so a model trained on these clients may not transfer to a different setting. Second, we simplified or dropped some features in ways that may have removed useful information. We converted pdays into a binary previously_contacted feature, which discards how long ago a client was last contacted; this recency could carry signal for the minority of clients who had been contacted in a previous campaign. We also dropped the day of the month without testing whether it was linked to subscription, for example through a pay-cycle effect near the end of the month. Third, the month signal in our exploratory analysis should be read with caution. The high subscription rates in some months (@fig-categorical-many-rates) are rates, not counts, and are computed over very different numbers of contacts. A high rate in a low-volume month may reflect which clients the bank chose to call that month rather than the month itself, so this finding supports treating month as a feature for the model, but not a recommendation to call more clients in those months. Confirming any month effect would require comparing the subscription rate in each month against the number of clients contacted.
-
-# References
-
-McKinney, Wes. 2010. “Data Structures for Statistical Computing in Python.” In Proceedings of the 9th Python in Science Conference, edited by Stéfan van der Walt and Jarrod Millman, 56–61. https://doi.org/10.25080/Majora-92bf1922-00a.
-
-Moro, Sérgio, Paulo Rita, and Paulo Cortez. 2014. “Bank Marketing.” Dataset. UCI Machine Learning Repository. https://doi.org/10.24432/C5K306.
-
-Pedregosa, Fabian, Gaël Varoquaux, Alexandre Gramfort, et al. 2011. “Scikit-learn: Machine Learning in Python.” Journal of Machine Learning Research 12: 2825–2830.
-
-Reitz, Kenneth. 2011. “Requests: HTTP for Humans.” https://requests.readthedocs.io/.
-
-Van Rossum, Guido, and Fred L. Drake. 2009. Python 3 Reference Manual. Scotts Valley, CA: CreateSpace.
-
-VanderPlas, Jacob, Brian E. Granger, Jeffrey Heer, et al. 2018. “Altair: Interactive Statistical Visualizations for Python.” Journal of Open Source Software 3 (32): 1057. https://doi.org/10.21105/joss.01057.
