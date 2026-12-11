@@ -91,7 +91,7 @@ pd.read_csv("../results/tables/target_counts.csv", index_col=0)
 ```
 
 
-![**Figure 1.** Class imbalance of the target in training data for term deposit subscription](../results/figures/target_distribution.png)
+![Class imbalance of the target in training data for term deposit subscription](../results/figures/target_distribution.png){#fig-target-distribution}
 
 ### Descriptive summary of individual features
 We first looked at summary statistics of the numeric features (Table 5). The numeric features are heavily right-skewed, and their scales vary widely: age ranges from 18 to 95 and campaign contacts from 1 to 63, while balance ranges from -8,019 to 102,127 euros and previous contacts from 0 to 275. We therefore included a scaler for the numeric features in our pipeline. The number of days since the previous contact ranges from -1 to 871, but its only useful signal is whether the client was contacted before, so we converted it into a binary feature for the charts and the model. 
@@ -115,28 +115,29 @@ pd.read_csv("../results/tables/categorical_summary.csv", index_col=0)
 ### Binary features
 To see whether the binary and categorical features are useful for predicting subscription, we calculated the subscription rate for each level of each feature and compared these rates in bar charts. We split them into three charts: one for binary features, one for categorical features with 3 or 4 levels, and one for categorical features with more than 4 levels. Figure 2 shows that previous contact has the strongest signal among the binary features: clients who were contacted before had a subscription rate about 15 percentage points higher than clients contacted for the first time. Having a housing loan also shows a clear difference: clients without a housing loan had a subscription rate about 10 percentage points higher than clients with one.
 
-![**Figure 2.** Comparison of term deposit subscription rate between binary features of training data](../results/figures/binary_feature_rates.png)
+![Comparison of term deposit subscription rate between binary features of training data](../results/figures/binary_feature_rates.png){#fig-binary-rates}
 
 
 ### Categorical features
 Next, we looked at the categorical features with 3 or 4 levels (Figure 3). For marital status, contact type and education, the subscription rate does not vary much across levels. For the previous campaign outcome, however, clients whose previous campaign was a success have a much higher subscription rate than clients with other outcomes. Among the categorical features with more than 4 levels (Figure 4), the last contact month shows higher subscription rates in March, September, October and December. For job, students, who usually do not have fixed income, have the highest subscription rate. However, the differences between jobs are smaller than for the previous campaign outcome, so job is likely a weaker signal.
 
 
-![**Figure 3.** Comparison of term deposit subscription rate between categorical features of training data with 3/4 levels](../results/figures/categorical_3_4_rates.png)
+![Comparison of term deposit subscription rate between categorical features of training data with 3/4 levels](../results/figures/categorical_3_4_rates.png){#fig-categorical-3-4-rates}
 
 
 
-![**Figure 4.** Comparison of term deposit subscription rate between categorical features of training data with more than 4 levels](../results/figures/categorical_many_rates.png)
+![Comparison of term deposit subscription rate between categorical features of training data with more than 4 levels](../results/figures/categorical_many_rates.png){#fig-categorical-many-rates}
+
 
 Figure 5 compares the subscription rate for each previous campaign outcome with the baseline subscription rate (dashed line). Clients whose previous campaign was a success had a much higher subscription rate than the baseline and than all other outcomes (49 percentage points higher than the next highest outcome). This suggests that the previous campaign outcome is a strong predictor of subscription.
 
-![**Figure 5.** Comparison between different levels of previous campaign outcome and the baseline average subscription rate](../results/figures/poutcome_rates.png)
+![Comparison between different levels of previous campaign outcome and the baseline average subscription rate](../results/figures/poutcome_rates.png){#fig-poutcome-rates}
 
 
 ### Numeric features
 In the descriptive summary (Table 5), the means of balance and campaign contacts are much higher than their medians, which shows that these features are right-skewed. We therefore plotted the numeric features as boxplots, to see whether their medians and interquartile ranges (IQRs) differ between clients who subscribed and clients who did not (Figure 6). The medians of all four numeric features are nearly the same for both groups, and their IQRs overlap a lot, which suggests that the numeric features are weaker signals than the categorical features. Two features are worth mentioning: subscribers tend to have higher balances, and negative balances are rare among them. Some clients who did not subscribe were contacted many times during this campaign (outliers not shown in Figure 6), which suggests that calling a client more often does not necessarily lead to subscription.
 
-![**Figure 6.** Distributions of numeric features of training data by subscription outcome (outliers not shown)](../results/figures/numeric_boxplots.png)
+![Distributions of numeric features of training data by subscription outcome (outliers not shown)](../results/figures/numeric_boxplots.png){#fig-numeric-boxplots}
 
 
 ## Analysis
