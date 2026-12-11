@@ -16,6 +16,7 @@ Owner: David (see issue #67)
 
 import os
 import pickle
+import sys
 
 import click
 import pandas as pd
@@ -28,7 +29,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import (
@@ -39,6 +40,10 @@ from sklearn.preprocessing import (
 )
 
 from preprocessing import transform_pdays
+
+# Add the project root to the Python path to import functions from src/.
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.cross_validate_model import cross_validate_model
 
 
 @click.command()
@@ -134,31 +139,9 @@ def main(training_data, model_to, table_to, seed):
         DummyClassifier(strategy="most_frequent"),
     )
 
-    dummy_scores = cross_validate(
-        dummy_pipe,
-        X_train,
-        y_train,
-        cv=cv,
-        scoring=scoring,
-        return_train_score=True,
-    )
-
-    dummy_results = pd.DataFrame(
-        {
-            "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-            "Train": [
-                dummy_scores["train_accuracy"].mean(),
-                dummy_scores["train_precision"].mean(),
-                dummy_scores["train_recall"].mean(),
-                dummy_scores["train_f1"].mean(),
-            ],
-            "Validation": [
-                dummy_scores["test_accuracy"].mean(),
-                dummy_scores["test_precision"].mean(),
-                dummy_scores["test_recall"].mean(),
-                dummy_scores["test_f1"].mean(),
-            ],
-        }
+    # Use the shared helper to calculate mean train and validation scores.
+    dummy_results = cross_validate_model(
+        dummy_pipe, X_train, y_train, cv, scoring
     )
 
     dummy_results.set_index("Metric").round(3).to_csv(
@@ -171,31 +154,8 @@ def main(training_data, model_to, table_to, seed):
         LogisticRegression(max_iter=2000, random_state=seed),
     )
 
-    reg_scores = cross_validate(
-        reg_pipe,
-        X_train,
-        y_train,
-        cv=cv,
-        scoring=scoring,
-        return_train_score=True,
-    )
-
-    reg_results = pd.DataFrame(
-        {
-            "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-            "Train": [
-                reg_scores["train_accuracy"].mean(),
-                reg_scores["train_precision"].mean(),
-                reg_scores["train_recall"].mean(),
-                reg_scores["train_f1"].mean(),
-            ],
-            "Validation": [
-                reg_scores["test_accuracy"].mean(),
-                reg_scores["test_precision"].mean(),
-                reg_scores["test_recall"].mean(),
-                reg_scores["test_f1"].mean(),
-            ],
-        }
+    reg_results = cross_validate_model(
+        reg_pipe, X_train, y_train, cv, scoring
     )
 
     reg_results.set_index("Metric").round(3).to_csv(
@@ -208,38 +168,15 @@ def main(training_data, model_to, table_to, seed):
         KNeighborsClassifier(n_neighbors=5),
     )
 
-    knn_scores = cross_validate(
-        knn_pipe,
-        X_train,
-        y_train,
-        cv=cv,
-        scoring=scoring,
-        return_train_score=True,
-    )
-
-    knn_results = pd.DataFrame(
-        {
-            "Metric": ["Accuracy", "Precision", "Recall", "F1"],
-            "Train": [
-                knn_scores["train_accuracy"].mean(),
-                knn_scores["train_precision"].mean(),
-                knn_scores["train_recall"].mean(),
-                knn_scores["train_f1"].mean(),
-            ],
-            "Validation": [
-                knn_scores["test_accuracy"].mean(),
-                knn_scores["test_precision"].mean(),
-                knn_scores["test_recall"].mean(),
-                knn_scores["test_f1"].mean(),
-            ],
-        }
+    knn_results = cross_validate_model(
+        knn_pipe, X_train, y_train, cv, scoring
     )
 
     knn_results.set_index("Metric").round(3).to_csv(
         os.path.join(table_to, "cv_knn.csv")
     )
 
-    # Validation scores summary
+    # Validation scores summary (Table 10)
     comparison_df = pd.concat(
         [
             dummy_results.assign(Model="Dummy"),
@@ -257,7 +194,7 @@ def main(training_data, model_to, table_to, seed):
         ["Accuracy", "Precision", "Recall", "F1"]
     ].round(3).to_csv(os.path.join(table_to, "cv_comparison.csv"))
 
-    # Fit the final model on the whole training set
+    # Fit the final model on the whole training set.
     reg_pipe.fit(X_train, y_train)
 
     with open(os.path.join(model_to, "bank_logreg.pickle"), "wb") as f:

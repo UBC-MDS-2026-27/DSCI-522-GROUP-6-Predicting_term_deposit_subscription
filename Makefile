@@ -55,7 +55,8 @@ results/figures/poutcome_rates.png results/figures/numeric_boxplots.png &: \
 results/models/bank_logreg.pickle results/tables/cv_dummy.csv \
 results/tables/cv_logreg.csv results/tables/cv_knn.csv \
 results/tables/cv_comparison.csv &: \
-    data/processed/bank_train.csv scripts/fit_model.py scripts/preprocessing.py
+    data/processed/bank_train.csv scripts/fit_model.py scripts/preprocessing.py \
+    src/cross_validate_model.py
 	uv run python scripts/fit_model.py \
 		--training-data data/processed/bank_train.csv \
 		--model-to results/models \
