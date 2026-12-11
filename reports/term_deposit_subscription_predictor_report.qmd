@@ -155,7 +155,7 @@ We treated the month of the last contact as a categorical feature, because month
 
 We used a Dummy Classifier with the `most_frequent` strategy as our baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours (KNN). Logistic Regression was chosen as an interpretable linear classification model that provides predicted probabilities, while KNN was included as a non-parametric alternative that can capture local patterns in the feature space. This comparison allowed us to assess two different approaches to predicting term deposit subscriptions.
 
-All three models were evaluated using 5-fold cross-validation. We set `max_iter=2000` for Logistic Regression to allow more iterations for convergence and specified `n_neighbors=5` for KNN. Other model hyperparameters were left at their default values, and no systematic hyperparameter search was performed. Therefore, these results represent an initial comparison rather than fully optimized models.
+All three models were evaluated using 5-fold cross-validation. We set `max_iter=2000` for Logistic Regression to allow more iterations for convergence and specified `n_neighbors=5` for KNN. Other model hyperparameters were left at their default values, and no systematic hyperparameter search was performed because our goal at this stage was to establish an initial comparison between the baseline and candidate models rather than optimize each model individually. Therefore, these results represent an initial comparison rather than fully optimized models.
 
 For final model selection, we prioritized validation precision and a smaller gap between training and validation F1 scores. Higher precision helps reduce unnecessary client contacts, while a smaller training-validation F1 gap provides some evidence of better generalization. The cross-validation results are shown in @tbl-cv-dummy, @tbl-cv-logreg, and @tbl-cv-knn.
 
@@ -195,7 +195,7 @@ Comparing @tbl-cv-logreg and @tbl-cv-knn, the gap between the training and valid
 pd.read_csv("../results/tables/cv_comparison.csv", index_col=0)
 ```
 
-Although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting.
+As summarized in @tbl-cv-comparison, although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting. We prioritized precision because unnecessary client calls incur costs, while recognizing that this choice comes at the expense of identifying fewer potential subscribers. As discussed below, improving recall through class weighting or decision-threshold adjustment is an important direction for future work.
 
 # Results
 
