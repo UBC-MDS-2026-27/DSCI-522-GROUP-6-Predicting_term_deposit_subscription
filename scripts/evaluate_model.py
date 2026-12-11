@@ -13,6 +13,7 @@ Owner: David (see issue #67)
 
 import os
 import pickle
+import sys
 
 import click
 import pandas as pd
@@ -23,7 +24,13 @@ from sklearn.metrics import (
     recall_score,
 )
 
-from preprocessing import transform_pdays
+# Add the project root to the Python path to import functions from src/.
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+
+# The saved pipeline uses transform_pdays inside a FunctionTransformer.
+# It is not called directly here; pickle needs src.transform_pdays.transform_pdays
+# to remain importable when the fitted pipeline is loaded.
+from src.transform_pdays import transform_pdays
 
 
 @click.command()
