@@ -1,10 +1,10 @@
 Feature,Levels,Most common level,Most common %,Has 'unknown'
-Job,12,blue-collar,21.6,Yes
-Marital status,3,married,60.3,No
+Job,12,blue-collar,21.5,Yes
+Marital status,3,married,60.2,No
 Education,4,secondary,51.4,Yes
-Has credit in default,2,no,98.2,No
+Has credit in default,2,no,98.1,No
 Has housing loan,2,yes,55.7,No
-Has personal loan,2,no,84.0,No
+Has personal loan,2,no,84.1,No
 Contact type,3,cellular,64.6,Yes
 Last contact month,12,may,30.7,No
-Previous campaign outcome,4,unknown,81.7,Yes
+Previous campaign outcome,4,unknown,81.9,Yes
