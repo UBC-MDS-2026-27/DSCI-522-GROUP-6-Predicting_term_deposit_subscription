@@ -113,7 +113,7 @@ use the `Makefile`:
 docker compose run --rm analysis-env make all
 ```
 
-This runs only the steps whose outputs are missing or whose inputs (scripts, data, functions in `src/`, or the report source) have changed, including rendering the report and copying it to `docs/index.html`. Always regenerate the results this way: rendering the report on its own (`quarto render`) only reads the tables and figures in `results/`, so it would show out-of-date results if you changed a script. To start again from scratch, run `docker compose run --rm analysis-env make clean` first.
+This runs only the steps whose outputs are missing or whose inputs (scripts, data, functions in `src/`, or the report source) have changed, including rendering the report and copying the HTML and PDF versions to `docs/`. Always regenerate the results this way: rendering the report on its own (`quarto render`) only reads the tables and figures in `results/`, so it would show out-of-date results if you changed a script. To start again from scratch, run `docker compose run --rm analysis-env make clean` first.
 
 ## Adding or Updating a Package
 
@@ -128,14 +128,15 @@ Then merge the branch into `main` in a pull request. The merge triggers the work
 
 ## Publishing the Report
 
-The report on GitHub Pages is a copy of the rendered report at
-`docs/index.html`. `make all` updates this copy for you (its `publish` step
-copies the rendered report there). After running it, commit and push the
-published report:
+The report on GitHub Pages is a copy of the rendered report in `docs/`:
+`docs/index.html` (the HTML version) and
+`docs/term_deposit_subscription_predictor_report.pdf` (the PDF version).
+`make all` updates both for you (its `publish` step copies the rendered
+report there). After running it, commit and push the published report:
 
 ```bash
 docker compose run --rm analysis-env make all
-git add docs/index.html
+git add docs/
 git commit -m "Update published report"
 git push
 ```
