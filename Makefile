@@ -90,15 +90,20 @@ reports/term_deposit_subscription_predictor_report.pdf &: \
 	uv run quarto render reports/term_deposit_subscription_predictor_report.qmd
 
 # 7. Publish the report on GitHub Pages, which serves the docs/ folder:
-# copy the rendered report to docs/index.html. The .nojekyll file tells
-# GitHub Pages to serve the files as they are.
-# Commit and push docs/ after this runs.
-publish : docs/index.html
+# copy the rendered HTML report to docs/index.html and the PDF report
+# next to it. The .nojekyll file tells GitHub Pages to serve the files
+# as they are. Commit and push docs/ after this runs.
+publish : docs/index.html \
+    docs/term_deposit_subscription_predictor_report.pdf
 
 docs/index.html : reports/term_deposit_subscription_predictor_report.html
 	mkdir -p docs
 	cp reports/term_deposit_subscription_predictor_report.html docs/index.html
 	touch docs/.nojekyll
+
+docs/term_deposit_subscription_predictor_report.pdf : reports/term_deposit_subscription_predictor_report.pdf
+	mkdir -p docs
+	cp reports/term_deposit_subscription_predictor_report.pdf docs/term_deposit_subscription_predictor_report.pdf
 
 # Delete everything the pipeline made, so `make all` starts from scratch.
 # It keeps docs/, because GitHub Pages serves the published report from it:
