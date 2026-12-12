@@ -24,19 +24,14 @@ Example:
 """
 
 import os
+import sys
 
 import altair as alt
 import click
 import pandas as pd
 
-
-def subscription_rate(df, col):
-    return (
-        df.assign(subscribed=(df["y"] == "yes"))
-        .groupby(col)["subscribed"]
-        .mean()
-        .reset_index(name="rate")
-    )
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.summarize_subscription_rates import summarize_subscription_rates  # noqa: E402
 
 
 @click.command()
@@ -232,87 +227,52 @@ def main(training_data, table_to, figure_to):
         "job": "Job",
     }
 
-    # Figure 2: binary features
-    bi_cols = ["housing", "loan", "default", "previously_contacted"]
-    bi_perc = []
-    for col in bi_cols:
-        r = subscription_rate(bank_train_eda, col).rename(columns={col: "category"})
-        r["feature"] = feature_labels[col]
-        bi_perc.append(r)
-    rates_bi = pd.concat(bi_perc, ignore_index=True)
+    # Figures 2-4: subscription rate by feature level, one chart per group
+    rate_figures = [
+        # (file name, features, width of each panel, height of each panel)
+        (
+            "binary_feature_rates.png",
+            ["housing", "loan", "default", "previously_contacted"],
+            120,
+            100,
+        ),
+        (
+            "categorical_3_4_rates.png",
+            ["contact", "education", "marital", "poutcome"],
+            100,
+            100,
+        ),
+        ("categorical_many_rates.png", ["month", "job"], 100, 220),
+    ]
 
-    bi_chart = (
-        alt.Chart(rates_bi)
-        .mark_bar()
-        .encode(
-            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-            y=alt.Y("category:N", sort="-x", title=None),
+    for file_name, columns, width, height in rate_figures:
+        rates = summarize_subscription_rates(bank_train_eda, columns)
+        rates["feature"] = rates["feature"].map(feature_labels)
+
+        rate_chart = (
+            alt.Chart(rates)
+            .mark_bar()
+            .encode(
+                x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
+                y=alt.Y("category:N", sort="-x", title=None),
+            )
+            .properties(width=width, height=height)
+            .facet(facet=alt.Facet("feature:N", title=None), columns=2)
+            .resolve_scale(y="independent")
         )
-        .properties(width=120, height=100)
-        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
-        .resolve_scale(y="independent")
-    )
-    bi_chart.save(os.path.join(figure_to, "binary_feature_rates.png"), scale_factor=2)
-
-    # Figure 3: categorical features with 3 or 4 levels
-    cat_cols34 = ["contact", "education", "marital", "poutcome"]
-    cat_perc34 = []
-    for col in cat_cols34:
-        r = subscription_rate(bank_train_eda, col).rename(columns={col: "category"})
-        r["feature"] = feature_labels[col]
-        cat_perc34.append(r)
-    rates_cat34 = pd.concat(cat_perc34, ignore_index=True)
-
-    cat34_chart = (
-        alt.Chart(rates_cat34)
-        .mark_bar()
-        .encode(
-            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-            y=alt.Y("category:N", sort="-x", title=None),
-        )
-        .properties(width=100, height=100)
-        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
-        .resolve_scale(y="independent")
-    )
-    cat34_chart.save(
-        os.path.join(figure_to, "categorical_3_4_rates.png"), scale_factor=2
-    )
-
-    # Figure 4: categorical features with more than 4 levels
-    cat_cols_more = ["month", "job"]
-    cat_perc_more = []
-    for col in cat_cols_more:
-        r = subscription_rate(bank_train_eda, col).rename(columns={col: "category"})
-        r["feature"] = feature_labels[col]
-        cat_perc_more.append(r)
-    rates_cat_more = pd.concat(cat_perc_more, ignore_index=True)
-
-    cat_more_chart = (
-        alt.Chart(rates_cat_more)
-        .mark_bar()
-        .encode(
-            x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-            y=alt.Y("category:N", sort="-x", title=None),
-        )
-        .properties(width=100, height=220)
-        .facet(facet=alt.Facet("feature:N", title=None), columns=2)
-        .resolve_scale(y="independent")
-    )
-    cat_more_chart.save(
-        os.path.join(figure_to, "categorical_many_rates.png"), scale_factor=2
-    )
+        rate_chart.save(os.path.join(figure_to, file_name), scale_factor=2)
 
     # Figure 5: previous campaign outcome vs baseline
     baseline = (bank_train["y"] == "yes").mean()
-    poutcome_rate = subscription_rate(bank_train, "poutcome")
-    order = poutcome_rate.sort_values("rate", ascending=False)["poutcome"].tolist()
+    poutcome_rate = summarize_subscription_rates(bank_train, ["poutcome"])
+    order = poutcome_rate.sort_values("rate", ascending=False)["category"].tolist()
 
     poutcome_chart = (
         alt.Chart(poutcome_rate)
         .mark_bar()
         .encode(
             x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-            y=alt.Y("poutcome:N", sort=order, title="Previous campaign outcome"),
+            y=alt.Y("category:N", sort=order, title="Previous campaign outcome"),
         )
         .properties(width=200, height=200)
     )
@@ -326,7 +286,7 @@ def main(training_data, table_to, figure_to):
         .mark_text(align="left", dx=4, color="black")
         .encode(
             x=alt.X("rate:Q"),
-            y=alt.Y("poutcome:N", sort=order),
+            y=alt.Y("category:N", sort=order),
             text=alt.Text("rate:Q", format=".0%"),
         )
     )

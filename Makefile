@@ -43,7 +43,7 @@ results/tables/categorical_summary.csv \
 results/figures/target_distribution.png results/figures/binary_feature_rates.png \
 results/figures/categorical_3_4_rates.png results/figures/categorical_many_rates.png \
 results/figures/poutcome_rates.png results/figures/numeric_boxplots.png &: \
-    data/processed/bank_train.csv scripts/eda.py
+        data/processed/bank_train.csv scripts/eda.py src/summarize_subscription_rates.py
 	uv run python scripts/eda.py \
 		--training-data data/processed/bank_train.csv \
 		--table-to results/tables \
