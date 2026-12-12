@@ -1,5 +1,0 @@
-Metric,Train,Validation
-Accuracy,0.906,0.886
-Precision,0.729,0.531
-Recall,0.313,0.216
-F1,0.438,0.307
