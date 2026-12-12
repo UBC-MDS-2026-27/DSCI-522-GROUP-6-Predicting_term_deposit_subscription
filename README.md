@@ -10,7 +10,7 @@
 
 In this project, we asked whether we can predict if a bank client will subscribe to a term deposit, using information the bank has before calling the client. We used the Bank Marketing data set from the UCI Machine Learning Repository, which contains data from phone marketing campaigns of a Portuguese bank.
 
-We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours, and chose Logistic Regression as our final model. On the unseen test set, it had an accuracy of 0.889, a precision of 0.584 and a recall of 0.170: when it predicts that a client will subscribe, it is correct about 58.4% of the time (compared with an overall subscription rate of about 11.7%), but it finds only about 17% of the clients who actually subscribe, so further work is needed to improve its recall.
+We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours, and chose Logistic Regression as our final model. On the unseen test set, it had an accuracy of 0.890, a precision of 0.597 and a recall of 0.177: when it predicts that a client will subscribe, it is correct about 59.7% of the time (compared with an overall subscription rate of about 11.7%), but it finds only about 18% of the clients who actually subscribe, so further work is needed to improve its recall.
 
 ## Report
 The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/), or as a [PDF](https://github.com/ubc-mds-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/blob/main/reports/term_deposit_subscription_predictor_report.pdf).
@@ -32,17 +32,23 @@ cd DSCI-522-GROUP-6-Predicting_term_deposit_subscription
 
 Every command after this point should be run inside this directory.
 
-### 3. Create an ssh key (first time only)
-When the container starts, it reads your public ssh key so that tools like Positron can log in to it over ssh without a password.
+### 3. Set up ssh and Git (first time only)
+When the container starts, it reads two files from your computer: your public ssh key, so that tools like Positron can log in to it over ssh without a password, and your Git settings, so that commits you make in the container count as yours.
 
-To see if you already have a key, run `ls ~/.ssh/id_ed25519.pub`.
-If you get a "No such file" message, create one with the command below and accept the defaults by pressing Enter at each question:
+To see if you already have an ssh key, run `ls ~/.ssh/id_ed25519.pub`. If you get a "No such file" message, create one with the command below and accept the defaults by pressing Enter at each question:
 
 ```bash
 ssh-keygen -t ed25519
 ```
 
-If this key is missing when the container starts, Docker makes an empty folder at `~/.ssh/id_ed25519.pub` in its place. To fix this, delete that folder, run `ssh-keygen -t ed25519`, and start the container again.
+To check your Git settings, run `git config --global user.name` and `git config --global user.email`. If either prints nothing, set them:
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+Both files must exist before you run the commands in steps 5 and 6.
 
 ### 4. Pull the Docker image
 The command below downloads our project's image from Docker Hub. It may take a few minutes the first time.
@@ -51,49 +57,29 @@ The command below downloads our project's image from Docker Hub. It may take a f
 docker compose pull
 ```
 
-### 5. Run the analysis
-
-The analysis is split into five scripts in the `scripts/` folder. Run them in sequence, because each script reads the files that the previous one wrote. Each command is one line, so it works in Git Bash, the Mac Terminal and Linux. Because of `--rm`, the container is removed by itself after each command.
-
-First, download the raw data from the UCI Machine Learning Repository (you need an Internet connection):
+### 5. Run the analysis and render the report
+The whole analysis runs with one command, using the `Makefile` in this repository:
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://archive.ics.uci.edu/static/public/222/bank+marketing.zip --write-to data/raw
+docker compose run --rm analysis-env make all
 ```
 
-Next, validate the raw data, drop the `duration` column, and split it into training and test sets. If the data fails any of the 11 validation checks, the script stops with an error and writes nothing:
+This downloads the raw data from the UCI Machine Learning Repository (you need an Internet connection), validates it against our 11 data validation checks, splits it into training and test sets, creates the exploratory data analysis (EDA) tables and figures, compares the models with cross-validation, evaluates the final model on the test set, and renders the report. If the data fails any validation check, the analysis stops with an error. The results are written to `data/` and `results/`, and the report to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf` (and a copy of the HTML report to `docs/index.html`).
+
+If you run `make all` again, it only reruns the steps whose inputs have changed. To delete all generated files and start again from scratch, run:
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/validate_split_data.py --raw-data data/raw/bank-full.csv --data-to data/processed --table-to results/tables --seed 522
+docker compose run --rm analysis-env make clean
 ```
 
-Then create the exploratory data analysis (EDA) tables and figures from the training data:
+The `Makefile` lists each script and its options. To see what an option means, run the script with `--help`, for example `docker compose run --rm analysis-env uv run python scripts/eda.py --help`.
+
+### 6. Run the tests
+The functions in `src/` have unit tests in `tests/`. To run them:
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/eda.py --training-data data/processed/bank_train.csv --table-to results/tables --figure-to results/figures
+docker compose run --rm analysis-env uv run python -m pytest
 ```
-
-Compare the three models with cross-validation, and fit the final Logistic Regression model on the training data:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/fit_model.py --training-data data/processed/bank_train.csv --model-to results/models --table-to results/tables --seed 123
-```
-
-Finally, evaluate the final model on the test data:
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/evaluate_model.py --test-data data/processed/bank_test.csv --model-from results/models/bank_logreg.pickle --table-to results/tables
-```
-
-The scripts replace the files in `data/` and `results/`. To see what each option of a script means, run the script with `--help`.
-
-### 6. Render the report
-
-```bash
-docker compose run --rm analysis-env uv run quarto render reports/term_deposit_subscription_predictor_report.qmd
-```
-
-The report reads the tables and figures in `results/` and computes nothing itself. It is written to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf`, replacing the versions in this repository.
 
 ## Contributing
 To set up a development environment, add a new package or update the published report, follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -119,3 +105,4 @@ Example prompts we used:
 - "Check our CODE_OF_CONDUCT.md for spelling and grammar mistakes."
 - "Are uv add vl-convert-python and quarto install tinytex both part of the environment setup?"
 - "Why did our EDA disappear after the PR was merged?"
+- "Why does make run eda.py several times, and how do we fix it?"
