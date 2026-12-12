@@ -27,11 +27,23 @@ format:
 
 ```{python}
 import pandas as pd
+
+test_scores = pd.read_csv("../results/tables/test_scores.csv", index_col=0)["Test"]
+cv_dummy = pd.read_csv("../results/tables/cv_dummy.csv", index_col=0)
+cv_logreg = pd.read_csv("../results/tables/cv_logreg.csv", index_col=0)
+cv_knn = pd.read_csv("../results/tables/cv_knn.csv", index_col=0)
+unknown_poutcome = pd.read_csv(
+    "../results/tables/unknown_poutcome.csv", index_col=0
+).iloc[0]
+target_counts = pd.read_csv("../results/tables/target_counts.csv", index_col=0)
+data_checks = pd.read_csv("../results/tables/data_checks.csv", index_col=0)["Result"]
+numeric_summary = pd.read_csv("../results/tables/numeric_summary.csv", index_col=0)
+numeric_range = numeric_summary[["Minimum", "Maximum"]].astype(int)
 ```
 
 # Summary
 
-In this project, we used the UCI Bank Marketing dataset, which contains data from telephone marketing campaigns conducted by a Portuguese bank [@moro2014dataset], to build a classification model predicting whether a client will subscribe to a term deposit using only information available before the bank calls the client. We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours using 5-fold cross-validation, and chose Logistic Regression as our final model. On the unseen test set, the final model had an accuracy of 0.889, a precision of 0.584 and a recall of 0.170. This means that when the model predicts a client will subscribe, it is correct about 58.4% of the time, which is much better than the overall subscription rate of about 11.7%, but it finds only about 17% of the clients who actually subscribe. The model could help the bank decide which clients to call first, but further work, such as handling the class imbalance, is needed to improve its recall before it is used in practice.
+In this project, we used the UCI Bank Marketing dataset, which contains data from telephone marketing campaigns conducted by a Portuguese bank [@moro2014dataset], to build a classification model predicting whether a client will subscribe to a term deposit using only information available before the bank calls the client. We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours using 5-fold cross-validation, and chose Logistic Regression as our final model. On the unseen test set, the final model had an accuracy of `{python} f"{test_scores['Accuracy']:.3f}"`, a precision of `{python} f"{test_scores['Precision']:.3f}"` and a recall of `{python} f"{test_scores['Recall']:.3f}"`. This means that when the model predicts a client will subscribe, it is correct about `{python} f"{test_scores['Precision'] * 100:.1f}"`% of the time, which is much better than the overall subscription rate of about `{python} f"{target_counts.loc['Subscribed', 'Percent of training rows']:.1f}"`%, but it finds only about `{python} f"{test_scores['Recall'] * 100:.0f}"`% of the clients who actually subscribe. The model could help the bank decide which clients to call first, but further work, such as handling the class imbalance, is needed to improve its recall before it is used in practice.
 
 # Introduction
 
@@ -54,7 +66,7 @@ Before cleaning the data, we checked that the download was complete and that the
 pd.read_csv("../results/tables/data_checks.csv", index_col=0)
 ```
 
-We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data. Some rows differ only in the call duration, so once it was removed, 16 rows became identical to another row (@tbl-data-checks). We kept the first copy of each and removed the others before splitting the data, so that the same row cannot appear in both the training and the test set.
+We removed the call duration variable before modelling. The duration of a call is only known after the call has ended, and by then the outcome (whether the client subscribed) is also known. A model that uses call duration therefore cannot help the bank decide which clients to call, which is the purpose of our analysis. This decision is based on the meaning of the variable, not on the data, so it is safe to make before splitting the data. Some rows differ only in the call duration, so once it was removed, `{python} f"{data_checks['Duplicate rows after dropping duration (removed)']}"` rows became identical to another row (@tbl-data-checks). We kept the first copy of each and removed the others before splitting the data, so that the same row cannot appear in both the training and the test set.
 
 We then split the data into a training set (80%) and a test set (20%). We split the data before any further exploration, so that the test set does not influence any decision we make. Because only a small share of clients subscribed to a term deposit, we used a stratified split, which keeps the same proportion of subscribers in both sets.
 
@@ -78,11 +90,11 @@ To understand the "unknown" values in the previous campaign outcome, we compared
 pd.read_csv("../results/tables/unknown_poutcome.csv", index_col=0)
 ```
 
-Almost all clients with an unknown previous campaign outcome (29,563 of 29,567, or 99.99%) were not contacted in a previous campaign (@tbl-unknown-poutcome). For this variable, "unknown" therefore does not represent missing information: it means that there was no previous campaign for that client. For the other three variables, the "unknown" values are true missing information, but we kept them as well. Removing these rows would discard a large part of the data, because almost a third of the clients in the training set have an unknown contact type (@tbl-unknown-counts). We therefore kept "unknown" as its own category in all four variables, so that the model can learn from it like any other category.
+Almost all clients with an unknown previous campaign outcome (`{python} f"{int(unknown_poutcome['Not previously contacted']):,}"` of `{python} f"{int(unknown_poutcome['Unknown previous outcome']):,}"`, or `{python} f"{unknown_poutcome['Percent']:.2f}"`%) were not contacted in a previous campaign (@tbl-unknown-poutcome). For this variable, "unknown" therefore does not represent missing information: it means that there was no previous campaign for that client. For the other three variables, the "unknown" values are true missing information, but we kept them as well. Removing these rows would discard a large part of the data, because almost a third of the clients in the training set have an unknown contact type (@tbl-unknown-counts). We therefore kept "unknown" as its own category in all four variables, so that the model can learn from it like any other category.
 
 ## Exploratory data analysis (EDA)
 ### Target class composition
-To choose suitable evaluation metrics, we first checked whether the target classes are balanced (@tbl-target-counts and @fig-target-distribution). The classes are highly imbalanced: 88.3% of the clients in the training set did not subscribe. Accuracy alone would therefore be misleading, so we also used precision, recall and F1 score.
+To choose suitable evaluation metrics, we first checked whether the target classes are balanced (@tbl-target-counts and @fig-target-distribution). The classes are highly imbalanced: `{python} f"{target_counts.loc['Did not subscribe', 'Percent of training rows']:.1f}"`% of the clients in the training set did not subscribe. Accuracy alone would therefore be misleading, so we also used precision, recall and F1 score.
 
 
 
@@ -96,7 +108,7 @@ pd.read_csv("../results/tables/target_counts.csv", index_col=0)
 ![Class imbalance of the target in the training data for term deposit subscription](../results/figures/target_distribution.png){#fig-target-distribution}
 
 ### Descriptive summary of individual features
-We first looked at summary statistics of the numeric features (@tbl-numeric-summary). The numeric features are heavily right-skewed, and their scales vary widely: age ranges from 18 to 95 and campaign contacts from 1 to 63, while balance ranges from -8,019 to 102,127 euros and previous contacts from 0 to 275. We therefore included a scaler for the numeric features in our pipeline. The number of days since the previous contact ranges from -1 to 871, but its only useful signal is whether the client was contacted before, so we converted it into a binary feature for the charts and the model. 
+We first looked at summary statistics of the numeric features (@tbl-numeric-summary). The numeric features are heavily right-skewed, and their scales vary widely: age ranges from `{python} f"{numeric_range.loc['Age (years)', 'Minimum']}"` to `{python} f"{numeric_range.loc['Age (years)', 'Maximum']}"` and campaign contacts from `{python} f"{numeric_range.loc['Campaign contacts', 'Minimum']}"` to `{python} f"{numeric_range.loc['Campaign contacts', 'Maximum']}"`, while balance ranges from `{python} f"{numeric_range.loc['Balance (euros)', 'Minimum']:,}"` to `{python} f"{numeric_range.loc['Balance (euros)', 'Maximum']:,}"` euros and previous contacts from `{python} f"{numeric_range.loc['Contacts before this campaign', 'Minimum']}"` to `{python} f"{numeric_range.loc['Contacts before this campaign', 'Maximum']}"`. We therefore included a scaler for the numeric features in our pipeline. The number of days since the previous contact ranges from `{python} f"{numeric_range.loc['Days since previous contact', 'Minimum']}"` to `{python} f"{numeric_range.loc['Days since previous contact', 'Maximum']}"`, but its only useful signal is whether the client was contacted before, so we converted it into a binary feature for the charts and the model. 
 
 
 ```{python}
@@ -159,7 +171,7 @@ All three models were evaluated using 5-fold cross-validation. We set `max_iter=
 
 For final model selection, we prioritized validation precision and a smaller gap between training and validation F1 scores. Higher precision helps reduce unnecessary client contacts, while a smaller training-validation F1 gap provides some evidence of better generalization. The cross-validation results are shown in @tbl-cv-dummy, @tbl-cv-logreg, and @tbl-cv-knn.
 
-As @tbl-cv-dummy shows, the Dummy Classifier achieved a validation accuracy of 0.883, but its F1 score was 0, which means that it did not identify any clients who subscribed to a term deposit. This is because it always predicts the most common class ("no"), and 88.3% of the clients in the training set did not subscribe.
+As @tbl-cv-dummy shows, the Dummy Classifier achieved a validation accuracy of `{python} f"{cv_dummy.loc['Accuracy', 'Validation']:.3f}"`, but its F1 score was `{python} f"{cv_dummy.loc['F1', 'Validation']:.0f}"`, which means that it did not identify any clients who subscribed to a term deposit. This is because it always predicts the most common class ("no"), and `{python} f"{target_counts.loc['Did not subscribe', 'Percent of training rows']:.1f}"`% of the clients in the training set did not subscribe.
 
 
 ```{python}
@@ -168,7 +180,7 @@ As @tbl-cv-dummy shows, the Dummy Classifier achieved a validation accuracy of 0
 pd.read_csv("../results/tables/cv_dummy.csv", index_col=0)
 ```
 
-As @tbl-cv-logreg shows, Logistic Regression had a validation accuracy of 0.893, a precision of 0.641, a recall of 0.189 and an F1 score of 0.292. All of these scores are higher than those of the Dummy Classifier, so this model is a better choice than the baseline. Low recall is one problem of the Logistic Regression model: it correctly identified only about 18.9% of the clients who actually subscribed to a term deposit, and missed approximately 81.1% of them. This suggests that the model is relatively conservative when predicting the positive class. One possible reason is the class imbalance in the data set, which may cause the model to favour the majority class. To improve recall, we could use `class_weight="balanced"` or adjust the classification threshold, although these changes may reduce precision.
+As @tbl-cv-logreg shows, Logistic Regression had a validation accuracy of `{python} f"{cv_logreg.loc['Accuracy', 'Validation']:.3f}"`, a precision of `{python} f"{cv_logreg.loc['Precision', 'Validation']:.3f}"`, a recall of `{python} f"{cv_logreg.loc['Recall', 'Validation']:.3f}"` and an F1 score of `{python} f"{cv_logreg.loc['F1', 'Validation']:.3f}"`. All of these scores are higher than those of the Dummy Classifier, so this model is a better choice than the baseline. Low recall is one problem of the Logistic Regression model: it correctly identified only about `{python} f"{cv_logreg.loc['Recall', 'Validation'] * 100:.1f}"`% of the clients who actually subscribed to a term deposit, and missed approximately `{python} f"{(1 - cv_logreg.loc['Recall', 'Validation']) * 100:.1f}"`% of them. This suggests that the model is relatively conservative when predicting the positive class. One possible reason is the class imbalance in the data set, which may cause the model to favour the majority class. To improve recall, we could use `class_weight="balanced"` or adjust the classification threshold, although these changes may reduce precision.
 
 
 ```{python}
@@ -177,7 +189,7 @@ As @tbl-cv-logreg shows, Logistic Regression had a validation accuracy of 0.893,
 pd.read_csv("../results/tables/cv_logreg.csv", index_col=0)
 ```
 
-As @tbl-cv-knn shows, the KNN model had a validation accuracy of 0.886, a precision of 0.536, a recall of 0.211 and an F1 score of 0.303. All of these scores are higher than those of the Dummy Classifier.
+As @tbl-cv-knn shows, the KNN model had a validation accuracy of `{python} f"{cv_knn.loc['Accuracy', 'Validation']:.3f}"`, a precision of `{python} f"{cv_knn.loc['Precision', 'Validation']:.3f}"`, a recall of `{python} f"{cv_knn.loc['Recall', 'Validation']:.3f}"` and an F1 score of `{python} f"{cv_knn.loc['F1', 'Validation']:.3f}"`. All of these scores are higher than those of the Dummy Classifier.
 
 
 ```{python}
@@ -186,7 +198,7 @@ As @tbl-cv-knn shows, the KNN model had a validation accuracy of 0.886, a precis
 pd.read_csv("../results/tables/cv_knn.csv", index_col=0)
 ```
 
-Comparing @tbl-cv-logreg and @tbl-cv-knn, the gap between the training and validation F1 scores of Logistic Regression (about 0.005) is much smaller than that of K-Nearest Neighbours (about 0.13). This suggests that the KNN model may be overfitting. However, improving recall remains an important direction for future model development.
+Comparing @tbl-cv-logreg and @tbl-cv-knn, the gap between the training and validation F1 scores of Logistic Regression (about `{python} f"{cv_logreg.loc['F1', 'Train'] - cv_logreg.loc['F1', 'Validation']:.3f}"`) is much smaller than that of K-Nearest Neighbours (about `{python} f"{cv_knn.loc['F1', 'Train'] - cv_knn.loc['F1', 'Validation']:.2f}"`). This suggests that the KNN model may be overfitting. However, improving recall remains an important direction for future model development.
 
 
 ```{python}
@@ -199,7 +211,7 @@ As summarized in @tbl-cv-comparison, although KNN achieved a slightly higher val
 
 # Results
 
-We fitted the final Logistic Regression model on the whole training set and evaluated it once on the test set (@tbl-test-scores). The model reached an accuracy of 0.889, which is only slightly higher than the accuracy of the Dummy Classifier (0.883), because most clients in the test set did not subscribe. Its precision was 0.584, which means that when the model predicted that a client would subscribe, it was correct about 58.4% of the time. However, its recall was only 0.170, so the model found only about 17% of the clients who actually subscribed. The test scores were slightly lower than the cross-validation scores, which suggests that the model's performance on new data is close to what we expected.
+We fitted the final Logistic Regression model on the whole training set and evaluated it once on the test set (@tbl-test-scores). The model reached an accuracy of `{python} f"{test_scores['Accuracy']:.3f}"`, which is only slightly higher than the accuracy of the Dummy Classifier (`{python} f"{cv_dummy.loc['Accuracy', 'Validation']:.3f}"`), because most clients in the test set did not subscribe. Its precision was `{python} f"{test_scores['Precision']:.3f}"`, which means that when the model predicted that a client would subscribe, it was correct about `{python} f"{test_scores['Precision'] * 100:.1f}"`% of the time. However, its recall was only `{python} f"{test_scores['Recall']:.3f}"`, so the model found only about `{python} f"{test_scores['Recall'] * 100:.0f}"`% of the clients who actually subscribed. The test scores were slightly lower than the cross-validation scores, which suggests that the model's performance on new data is close to what we expected.
 
 
 ```{python}
@@ -209,7 +221,7 @@ pd.read_csv("../results/tables/test_scores.csv", index_col=0)
 ```
 
 # Discussion
-For this model, accuracy is a misleading number, because it differs from the Dummy Classifier by only 0.006. This is why we also looked at precision, recall and the F1 score, and chose the final model mainly by its validation precision (see the Analysis section). A precision of 0.584 is about 5 times the baseline subscription rate of 11.7%, which means that a client the model predicts will subscribe is about 5 times more likely to subscribe than a client chosen at random. But the main weakness of this model is recall. With a poor recall of 17%, the model will miss 83% of clients who would subscribe. 
+For this model, accuracy is a misleading number, because it differs from the Dummy Classifier by only `{python} f"{test_scores['Accuracy'] - cv_dummy.loc['Accuracy', 'Validation']:.3f}"`. This is why we also looked at precision, recall and the F1 score, and chose the final model mainly by its validation precision (see the Analysis section). A precision of `{python} f"{test_scores['Precision']:.3f}"` is about `{python} f"{test_scores['Precision'] / (target_counts.loc['Subscribed', 'Percent of training rows'] / 100):.0f}"` times the baseline subscription rate of `{python} f"{target_counts.loc['Subscribed', 'Percent of training rows']:.1f}"`%, which means that a client the model predicts will subscribe is about `{python} f"{test_scores['Precision'] / (target_counts.loc['Subscribed', 'Percent of training rows'] / 100):.0f}"` times more likely to subscribe than a client chosen at random. But the main weakness of this model is recall. With a poor recall of `{python} f"{test_scores['Recall'] * 100:.0f}"`%, the model will miss `{python} f"{(1 - test_scores['Recall']) * 100:.0f}"`% of clients who would subscribe. 
 
 The best choice depends on the bank's resources. If the bank prioritizes conversion per call heavily (meaning the cost associated with each call is higher than the opportunity cost of not reaching out to a potential subscriber), then the Logistic Regression model at its default threshold is better for them. That way, the bank would waste fewer resources calling clients who are unlikely to subscribe. But if the cost of not reaching out to a potential subscriber is higher than the cost of making unsuccessful calls to more non-subscribers, and the bank wants to get as many subscribers as possible, then it can tune the same Logistic Regression model instead of switching models. Because Logistic Regression outputs probabilities, a precision-recall curve can be used to lower the decision threshold and trade off some precision for better recall. This is another way to address the low recall of this model.
 
