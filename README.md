@@ -66,7 +66,7 @@ docker compose run --rm analysis-env make all
 
 This downloads the raw data from the UCI Machine Learning Repository (you need an Internet connection), validates it against our 11 data validation checks, splits it into training and test sets, creates the exploratory data analysis (EDA) tables and figures, compares the models with cross-validation, evaluates the final model on the test set, and renders the report. If the data fails any validation check, the analysis stops with an error. The results are written to `data/` and `results/`, and the report to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf` (and a copy of the HTML report to `docs/index.html`).
 
-If you run `make all` again, it only reruns the steps whose inputs have changed. To delete all generated files and start again from scratch, run:
+If you run `make all` again, it only reruns the steps whose inputs have changed. To remove the generated files and start again from scratch, run the command below, then run `make all` again to regenerate the analysis and the report:
 
 ```bash
 docker compose run --rm analysis-env make clean
