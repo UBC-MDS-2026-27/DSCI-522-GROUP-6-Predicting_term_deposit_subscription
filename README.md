@@ -13,7 +13,7 @@ In this project, we asked whether we can predict if a bank client will subscribe
 We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours, and chose Logistic Regression as our final model. On the unseen test set, it had an accuracy of 0.890, a precision of 0.597 and a recall of 0.177: when it predicts that a client will subscribe, it is correct about 59.7% of the time (compared with an overall subscription rate of about 11.7%), but it finds only about 18% of the clients who actually subscribe, so further work is needed to improve its recall.
 
 ## Report
-The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/), or as a [PDF](https://github.com/ubc-mds-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/blob/main/reports/term_deposit_subscription_predictor_report.pdf).
+The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/), or as a [PDF](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/term_deposit_subscription_predictor_report.pdf).
 
 ## How to run the analysis
 To make our results easy to reproduce, all of the software for this project is packaged in a Docker image called [muhighmin/dsci-522-group-6-predicting_term_deposit_subscription](https://hub.docker.com/r/muhighmin/dsci-522-group-6-predicting_term_deposit_subscription). This means the only tools you need on your own computer are Git and Docker Desktop.
@@ -64,7 +64,7 @@ The whole analysis runs with one command, using the `Makefile` in this repositor
 docker compose run --rm analysis-env make all
 ```
 
-This downloads the raw data from the UCI Machine Learning Repository (you need an Internet connection), validates it against our 11 data validation checks, splits it into training and test sets, creates the exploratory data analysis (EDA) tables and figures, compares the models with cross-validation, evaluates the final model on the test set, and renders the report. If the data fails any validation check, the analysis stops with an error. The results are written to `data/` and `results/`, and the report to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf` (and a copy of the HTML report to `docs/index.html`).
+This downloads the raw data from the UCI Machine Learning Repository (you need an Internet connection), validates it against our 11 data validation checks, splits it into training and test sets, creates the exploratory data analysis (EDA) tables and figures, compares the models with cross-validation, evaluates the final model on the test set, and renders the report. If the data fails any validation check, the analysis stops with an error. The results are written to `data/` and `results/`, and the report to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf` (and copies of both to `docs/`, which GitHub Pages publishes).
 
 If you run `make all` again, it only reruns the steps whose inputs have changed. To remove the generated files and start again from scratch, run the command below, then run `make all` again to regenerate the analysis and the report:
 
