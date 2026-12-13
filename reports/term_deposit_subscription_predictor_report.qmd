@@ -174,7 +174,7 @@ We treated the month of the last contact as a categorical feature, because month
 
 We used a Dummy Classifier with the `most_frequent` strategy as our baseline and compared it with two candidate models: Logistic Regression and K-Nearest Neighbours (KNN). Logistic Regression was chosen as an interpretable linear classification model that provides predicted probabilities, while KNN was included as a non-parametric alternative that can capture local patterns in the feature space. This comparison allowed us to assess two different approaches to predicting term deposit subscriptions.
 
-All three models were evaluated using 5-fold cross-validation. We set `max_iter=2000` for Logistic Regression to allow more iterations for convergence and specified `n_neighbors=5` for KNN. Other model hyperparameters were left at their default values, and no systematic hyperparameter search was performed because our goal at this stage was to establish an initial comparison between the baseline and candidate models rather than optimize each model individually. Therefore, these results represent an initial comparison rather than fully optimized models.
+All three models were evaluated using 5-fold cross-validation. We set `max_iter=2000` for Logistic Regression to allow more iterations for convergence and specified `n_neighbors=5` for KNN. Other model hyperparameters were left at their default values, and no systematic hyperparameter search was performed because our goal at this stage was to establish an initial comparison between the baseline and candidate models rather than optimize each model individually. Therefore, these results represent an initial comparison rather than fully optimized models. For each cross-validation metric, we report the mean and standard deviation across the five folds for both training and validation scores. The mean summarizes average performance, while the standard deviation describes how much the score varies across folds. Smaller standard deviations indicate more consistent performance across the cross-validation splits, although they do not guarantee better performance on unseen data.
 
 For final model selection, we prioritized validation precision and a smaller gap between training and validation F1 scores. Higher precision helps reduce unnecessary client contacts, while a smaller training-validation F1 gap provides some evidence of better generalization. The cross-validation results are shown in @tbl-cv-dummy, @tbl-cv-logreg, and @tbl-cv-knn.
 
@@ -183,7 +183,7 @@ As @tbl-cv-dummy shows, the Dummy Classifier achieved a validation accuracy of `
 
 ```{python}
 #| label: tbl-cv-dummy
-#| tbl-cap: Cross-validation results of the Dummy Classifier.
+#| tbl-cap: Mean and standard deviation of cross-validation scores for the Dummy Classifier.
 pd.read_csv("../results/tables/cv_dummy.csv", index_col=0)
 ```
 
@@ -192,7 +192,7 @@ As @tbl-cv-logreg shows, Logistic Regression had a validation accuracy of `{pyth
 
 ```{python}
 #| label: tbl-cv-logreg
-#| tbl-cap: Cross-validation results of Logistic Regression.
+#| tbl-cap: Mean and standard deviation of cross-validation scores for Logistic Regression.
 pd.read_csv("../results/tables/cv_logreg.csv", index_col=0)
 ```
 
@@ -201,7 +201,7 @@ As @tbl-cv-knn shows, the KNN model had a validation accuracy of `{python} f"{cv
 
 ```{python}
 #| label: tbl-cv-knn
-#| tbl-cap: Cross-validation results of K-Nearest Neighbours.
+#| tbl-cap: Mean and standard deviation of cross-validation scores for K-Nearest Neighbours.
 pd.read_csv("../results/tables/cv_knn.csv", index_col=0)
 ```
 
@@ -210,11 +210,14 @@ Comparing @tbl-cv-logreg and @tbl-cv-knn, the gap between the training and valid
 
 ```{python}
 #| label: tbl-cv-comparison
-#| tbl-cap: Validation scores of the three models.
+#| tbl-cap: Mean and standard deviation of validation scores across five folds for the three models.
 pd.read_csv("../results/tables/cv_comparison.csv", index_col=0)
 ```
 
 As summarized in @tbl-cv-comparison, although KNN achieved a slightly higher validation F1 score, we chose Logistic Regression as our final model because of its higher validation precision and smaller gap between training and validation F1 scores, indicating a lower risk of overfitting. We prioritized precision because unnecessary client calls incur costs, while recognizing that this choice comes at the expense of identifying fewer potential subscribers. As discussed below, improving recall through class weighting or decision-threshold adjustment is an important direction for future work.
+
+As shown in @tbl-cv-comparison, the validation precision standard deviation was `{python} f"{cv_logreg.loc['Precision', 'Validation Std']:.3f}"` for Logistic Regression and `{python} f"{cv_knn.loc['Precision', 'Validation Std']:.3f}"` for KNN. Their validation F1 standard deviations were `{python} f"{cv_logreg.loc['F1', 'Validation Std']:.3f}"` and `{python} f"{cv_knn.loc['F1', 'Validation Std']:.3f}"`, respectively. These values provide additional context for the mean scores by showing how much model performance varied across the five cross-validation folds.
+
 
 # Results
 

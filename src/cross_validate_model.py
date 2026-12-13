@@ -7,7 +7,7 @@ from sklearn.model_selection import cross_validate
 
 
 def cross_validate_model(model, X, y, cv, scoring):
-    """Run cross-validation and summarize mean train and validation scores.
+    """Run cross-validation and summarize mean and std of train and validation scores.
 
     Parameters
     ----------
@@ -25,7 +25,9 @@ def cross_validate_model(model, X, y, cv, scoring):
     Returns
     -------
     pandas.DataFrame
-        Mean training and validation scores for each metric.
+        Mean and standard deviation of training and validation scores
+        for each metric. Standard deviations are calculated across CV
+        folds using ddof=0.
 
     Raises
     ------
@@ -50,7 +52,7 @@ def cross_validate_model(model, X, y, cv, scoring):
     ... }
     >>> results = cross_validate_model(model, X, y, cv, scoring)
     >>> list(results.columns)
-    ['Metric', 'Train', 'Validation']
+    ['Metric', 'Train', 'Train Std', 'Validation', 'Validation Std']
     """
     required_metrics = ["accuracy", "precision", "recall", "f1"]
 
@@ -86,6 +88,8 @@ def cross_validate_model(model, X, y, cv, scoring):
         {
             "Metric": [metric.capitalize() for metric in metrics],
             "Train": [scores[f"train_{metric}"].mean() for metric in metrics],
+            "Train Std": [scores[f"train_{metric}"].std() for metric in metrics],
             "Validation": [scores[f"test_{metric}"].mean() for metric in metrics],
+            "Validation Std": [scores[f"test_{metric}"].std() for metric in metrics],
         }
     )

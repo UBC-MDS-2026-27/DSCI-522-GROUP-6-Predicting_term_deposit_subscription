@@ -56,7 +56,14 @@ def test_columns_and_metric_order(bank_like, cv, scoring):
     result = cross_validate_model(
         DummyClassifier(strategy="most_frequent"), X, y, cv, scoring
     )
-    assert list(result.columns) == ["Metric", "Train", "Validation"]
+
+    assert list(result.columns) == [
+        "Metric",
+        "Train",
+        "Train Std",
+        "Validation",
+        "Validation Std",
+    ]
     assert result["Metric"].tolist() == [
         "Accuracy",
         "Precision",
@@ -65,7 +72,7 @@ def test_columns_and_metric_order(bank_like, cv, scoring):
     ]
 
 
-def test_matches_sklearn_cross_validation_means(bank_like, cv, scoring):
+def test_matches_sklearn_cross_validation_means_and_stds(bank_like, cv, scoring):
     X, y = bank_like
     model = DummyClassifier(strategy="most_frequent")
 
@@ -74,11 +81,19 @@ def test_matches_sklearn_cross_validation_means(bank_like, cv, scoring):
         model, X, y, cv=cv, scoring=scoring, return_train_score=True
     )
 
-    # Check that each output value is the mean across CV folds.
+    # Check the mean and standard deviation across CV folds.
+    # NumPy's default ddof=0 is used for standard deviation.
     for metric in ["accuracy", "precision", "recall", "f1"]:
         row = result.loc[result["Metric"] == metric.capitalize()].iloc[0]
+
         assert row["Train"] == pytest.approx(raw_scores[f"train_{metric}"].mean())
+        assert row["Train Std"] == pytest.approx(
+            raw_scores[f"train_{metric}"].std(ddof=0)
+        )
         assert row["Validation"] == pytest.approx(raw_scores[f"test_{metric}"].mean())
+        assert row["Validation Std"] == pytest.approx(
+            raw_scores[f"test_{metric}"].std(ddof=0)
+        )
 
 
 def test_expected_dummy_accuracy(bank_like, cv, scoring):
