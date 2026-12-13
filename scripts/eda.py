@@ -254,13 +254,15 @@ def main(training_data, table_to, figure_to):
         n_text = rates["n"].map("{:,}".format)
         rates["label"] = rates["category"] + " (n=" + n_text + ")"
         rate_tables.append(rates[["feature", "category", "rate", "n"]])
+        # binary features: "no" first, then "yes"; other figures: by rate
+        bar_order = "ascending" if file_name == "binary_feature_rates.png" else "-x"
 
         rate_chart = (
             alt.Chart(rates)
             .mark_bar()
             .encode(
                 x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-                y=alt.Y("label:N", sort="-x", title=None),
+                y=alt.Y("label:N", sort=bar_order, title=None),
             )
             .properties(width=width, height=height)
             .facet(facet=alt.Facet("feature:N", title=None), columns=2)
