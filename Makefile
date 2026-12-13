@@ -39,7 +39,8 @@ data/processed/bank_train.csv data/processed/bank_test.csv results/tables/data_c
 # 3. Exploratory data analysis on the training data: tables and figures.
 results/tables/unknown_counts.csv results/tables/unknown_poutcome.csv \
 results/tables/target_counts.csv results/tables/numeric_summary.csv \
-results/tables/categorical_summary.csv \
+results/tables/categorical_summary.csv results/tables/subscription_rates.csv \
+results/tables/numeric_by_outcome.csv \
 results/figures/target_distribution.png results/figures/binary_feature_rates.png \
 results/figures/categorical_3_4_rates.png results/figures/categorical_many_rates.png \
 results/figures/poutcome_rates.png results/figures/numeric_boxplots.png &: \

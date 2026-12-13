@@ -10,7 +10,8 @@ Reads:
 
 Writes to results/tables/ (--table-to):
     unknown_counts.csv, unknown_poutcome.csv, target_counts.csv,
-    numeric_summary.csv, categorical_summary.csv
+    numeric_summary.csv, categorical_summary.csv, subscription_rates.csv,
+    numeric_by_outcome.csv
 
 Writes to results/figures/ (--figure-to):
     target_distribution.png, binary_feature_rates.png,
@@ -245,16 +246,21 @@ def main(training_data, table_to, figure_to):
         ("categorical_many_rates.png", ["month", "job"], 100, 220),
     ]
 
+    rate_tables = []
+
     for file_name, columns, width, height in rate_figures:
         rates = summarize_subscription_rates(bank_train_eda, columns)
         rates["feature"] = rates["feature"].map(feature_labels)
+        n_text = rates["n"].map("{:,}".format)
+        rates["label"] = rates["category"] + " (n=" + n_text + ")"
+        rate_tables.append(rates[["feature", "category", "rate", "n"]])
 
         rate_chart = (
             alt.Chart(rates)
             .mark_bar()
             .encode(
                 x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-                y=alt.Y("category:N", sort="-x", title=None),
+                y=alt.Y("label:N", sort="-x", title=None),
             )
             .properties(width=width, height=height)
             .facet(facet=alt.Facet("feature:N", title=None), columns=2)
@@ -262,17 +268,26 @@ def main(training_data, table_to, figure_to):
         )
         rate_chart.save(os.path.join(figure_to, file_name), scale_factor=2)
 
+    subscription_rates = pd.concat(rate_tables)
+    subscription_rates.to_csv(
+        os.path.join(table_to, "subscription_rates.csv"), index=False
+    )
+
     # Figure 5: previous campaign outcome vs baseline
     baseline = (bank_train["y"] == "yes").mean()
     poutcome_rate = summarize_subscription_rates(bank_train, ["poutcome"])
-    order = poutcome_rate.sort_values("rate", ascending=False)["category"].tolist()
+    n_text = poutcome_rate["n"].map("{:,}".format)
+    poutcome_rate["label"] = poutcome_rate["category"] + " (n=" + n_text + ")"
+    # labels start at the baseline at the earliest, so the line never crosses one
+    poutcome_rate["label_x"] = poutcome_rate["rate"].clip(lower=baseline)
+    order = poutcome_rate.sort_values("rate", ascending=False)["label"].tolist()
 
     poutcome_chart = (
         alt.Chart(poutcome_rate)
         .mark_bar()
         .encode(
             x=alt.X("rate:Q", title="Subscription rate", axis=alt.Axis(format="%")),
-            y=alt.Y("category:N", sort=order, title="Previous campaign outcome"),
+            y=alt.Y("label:N", sort=order, title="Previous campaign outcome"),
         )
         .properties(width=200, height=200)
     )
@@ -283,10 +298,10 @@ def main(training_data, table_to, figure_to):
     )
     labels = (
         alt.Chart(poutcome_rate)
-        .mark_text(align="left", dx=4, color="black")
+        .mark_text(align="left", dx=6, color="black")
         .encode(
-            x=alt.X("rate:Q"),
-            y=alt.Y("category:N", sort=order),
+            x=alt.X("label_x:Q"),
+            y=alt.Y("label:N", sort=order),
             text=alt.Text("rate:Q", format=".0%"),
         )
     )
@@ -308,6 +323,15 @@ def main(training_data, table_to, figure_to):
         "previous": "Contacts before this campaign",
     }
     num_df["feature"] = num_df["feature"].map(num_labels)
+
+    # Quartiles behind Figure 6, so the report text can quote them
+    numeric_by_outcome = (
+        num_df.groupby(["feature", "y"])["value"]
+        .quantile([0.25, 0.5, 0.75])
+        .unstack()
+        .rename(columns={0.25: "Q1", 0.5: "Median", 0.75: "Q3"})
+    )
+    numeric_by_outcome.to_csv(os.path.join(table_to, "numeric_by_outcome.csv"))
 
     # the data has more than 5000 rows, so Altair needs vegafusion
     alt.data_transformers.enable("vegafusion")
