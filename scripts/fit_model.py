@@ -138,7 +138,7 @@ def main(training_data, model_to, table_to, seed):
         DummyClassifier(strategy="most_frequent"),
     )
 
-    # Use the shared helper to calculate mean train and validation scores.
+    # Calculate mean and standard deviation across CV folds.
     dummy_results = cross_validate_model(dummy_pipe, X_train, y_train, cv, scoring)
 
     dummy_results.set_index("Metric").round(3).to_csv(
@@ -169,7 +169,7 @@ def main(training_data, model_to, table_to, seed):
         os.path.join(table_to, "cv_knn.csv")
     )
 
-    # Validation scores summary (Table 10)
+    # Validation mean and standard deviation summary (Table 10)
     comparison_df = pd.concat(
         [
             dummy_results.assign(Model="Dummy"),
@@ -179,13 +179,48 @@ def main(training_data, model_to, table_to, seed):
         ignore_index=True,
     )
 
-    comparison_df.pivot(
+    # Keep the original mean-score column names for compatibility
+    # with existing Quarto inline Python expressions.
+    comparison_means = comparison_df.pivot(
         index="Model",
         columns="Metric",
         values="Validation",
-    )[
-        ["Accuracy", "Precision", "Recall", "F1"]
-    ].round(3).to_csv(os.path.join(table_to, "cv_comparison.csv"))
+    )[["Accuracy", "Precision", "Recall", "F1"]]
+
+    comparison_stds = comparison_df.pivot(
+        index="Model",
+        columns="Metric",
+        values="Validation Std",
+    )[["Accuracy", "Precision", "Recall", "F1"]]
+
+    comparison_stds = comparison_stds.rename(
+        columns={
+            "Accuracy": "Accuracy Std",
+            "Precision": "Precision Std",
+            "Recall": "Recall Std",
+            "F1": "F1 Std",
+        }
+    )
+
+    comparison_results = pd.concat(
+        [comparison_means, comparison_stds],
+        axis=1,
+    )
+
+    comparison_results = comparison_results[
+        [
+            "Accuracy",
+            "Accuracy Std",
+            "Precision",
+            "Precision Std",
+            "Recall",
+            "Recall Std",
+            "F1",
+            "F1 Std",
+        ]
+    ]
+
+    comparison_results.round(3).to_csv(os.path.join(table_to, "cv_comparison.csv"))
 
     # Fit the final model on the whole training set.
     reg_pipe.fit(X_train, y_train)
