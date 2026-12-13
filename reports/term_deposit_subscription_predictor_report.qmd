@@ -39,6 +39,13 @@ target_counts = pd.read_csv("../results/tables/target_counts.csv", index_col=0)
 data_checks = pd.read_csv("../results/tables/data_checks.csv", index_col=0)["Result"]
 numeric_summary = pd.read_csv("../results/tables/numeric_summary.csv", index_col=0)
 numeric_range = numeric_summary[["Minimum", "Maximum"]].astype(int)
+
+confusion = pd.read_csv("../results/tables/confusion_matrix.csv", index_col=0)
+true_pos = int(confusion.loc["Subscribed", "Predicted: subscribed"])
+false_neg = int(confusion.loc["Subscribed", "Predicted: did not subscribe"])
+false_pos = int(confusion.loc["Did not subscribe", "Predicted: subscribed"])
+predicted_yes = true_pos + false_pos
+actual_yes = true_pos + false_neg
 ```
 
 # Summary
@@ -218,6 +225,15 @@ We fitted the final Logistic Regression model on the whole training set and eval
 #| label: tbl-test-scores
 #| tbl-cap: Performance of the final Logistic Regression model on the test set.
 pd.read_csv("../results/tables/test_scores.csv", index_col=0)
+```
+
+@tbl-confusion-matrix shows the same test results as numbers of clients. The model predicted that `{python} f"{predicted_yes:,}"` clients would subscribe, and `{python} f"{true_pos:,}"` of them did, which gives the precision of `{python} f"{test_scores['Precision']:.3f}"`. However, `{python} f"{actual_yes:,}"` clients in the test set actually subscribed, and the model missed `{python} f"{false_neg:,}"` of them, which is why its recall is only `{python} f"{test_scores['Recall']:.3f}"`. In practice, if the bank called only the clients selected by the model, it would make `{python} f"{predicted_yes:,}"` calls and reach `{python} f"{true_pos:,}"` subscribers, but it would not call most of the clients who would have subscribed.
+
+
+```{python}
+#| label: tbl-confusion-matrix
+#| tbl-cap: Confusion matrix of the final Logistic Regression model on the test set (number of clients).
+confusion.style.format("{:,}")
 ```
 
 # Discussion

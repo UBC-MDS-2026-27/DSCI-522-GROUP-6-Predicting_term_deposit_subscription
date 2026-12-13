@@ -1,13 +1,15 @@
 """Evaluate the final Logistic Regression model on the test set.
 
 Loads the fitted Logistic Regression pipeline, predicts on the test
-data, and saves the evaluation metrics (Table 11).
+data, and saves the evaluation metrics (Table 11) and the confusion
+matrix (Table 12).
 
 Reads: test CSV given with --test-data (comma-separated,
        typically data/processed/bank_test.csv)
        fitted model given with --model-from
        (typically results/models/bank_logreg.pickle)
-Writes: test_scores.csv to --table-to (typically results/tables/)
+Writes: test_scores.csv and confusion_matrix.csv to --table-to
+        (typically results/tables/)
 Owner: David (see issue #67)
 """
 
@@ -19,6 +21,7 @@ import click
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
+    confusion_matrix,
     f1_score,
     precision_score,
     recall_score,
@@ -50,10 +53,10 @@ from src.transform_pdays import transform_pdays
     "--table-to",
     type=click.Path(file_okay=False),
     required=True,
-    help="Folder to save the test scores in (created if it doesn't exist).",
+    help="Folder to save the test scores and confusion matrix in (created if it doesn't exist).",
 )
 def main(test_data, model_from, table_to):
-    """Evaluate the saved model and write the test scores."""
+    """Evaluate the saved model and write the test scores and confusion matrix."""
 
     bank_test = pd.read_csv(test_data)
 
@@ -82,6 +85,16 @@ def main(test_data, model_from, table_to):
     test_results.set_index("Metric").round(3).to_csv(
         os.path.join(table_to, "test_scores.csv")
     )
+
+    # Confusion matrix (Table 12): rows are the actual outcomes and
+    # columns are the predictions, in the same order ("no", then "yes").
+    counts = confusion_matrix(y_test, y_pred, labels=["no", "yes"])
+    confusion = pd.DataFrame(
+        counts,
+        index=pd.Index(["Did not subscribe", "Subscribed"], name="Actual outcome"),
+        columns=["Predicted: did not subscribe", "Predicted: subscribed"],
+    )
+    confusion.to_csv(os.path.join(table_to, "confusion_matrix.csv"))
 
 
 if __name__ == "__main__":
