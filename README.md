@@ -6,11 +6,15 @@
 - Ahmed Muhaimin Choudhury
 - David Wu
 
+This is a data analysis project for DSCI 522 in the Master of Data Science (MDS) program at the University of British Columbia (UBC).
+
 ## Summary
 
-In this project, we asked whether we can predict if a bank client will subscribe to a term deposit, using information the bank has before calling the client. We used the Bank Marketing data set from the UCI Machine Learning Repository, which contains data from phone marketing campaigns of a Portuguese bank.
+In this project, we asked whether we can predict if a bank client will subscribe to a term deposit, using the information in the data set about the client and the contact, but not the call duration, which is only known after the call. We used the [Bank Marketing data set](https://archive.ics.uci.edu/dataset/222/bank+marketing) from the UCI Machine Learning Repository, which contains data from phone marketing campaigns of a Portuguese bank.
 
-We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours, and chose Logistic Regression as our final model. On the unseen test set, it had an accuracy of 0.890, a precision of 0.597 and a recall of 0.177: when it predicts that a client will subscribe, it is correct about 59.7% of the time (compared with an overall subscription rate of about 11.7%), but it finds only about 18% of the clients who actually subscribe, so further work is needed to improve its recall.
+Only about 11.7% of the clients in the data subscribed, so a model that always predicts "no" is already about 88% accurate. We therefore focused on precision and recall rather than accuracy. We compared a Dummy Classifier, Logistic Regression and K-Nearest Neighbours with 5-fold cross-validation, and chose Logistic Regression because it had a higher validation precision than KNN and a much smaller gap between its training and validation F1 scores, which suggests it overfits less. On the unseen test set, it had a precision of 0.597 and a recall of 0.177: when it predicts that a client will subscribe, it is correct about 59.7% of the time, about five times the overall subscription rate, but it finds only about 18% of the clients who actually subscribe.
+
+These results suggest that the model could help a bank decide which clients to call first, so that fewer calls are spent on clients who are unlikely to subscribe. However, because it misses most of the clients who would subscribe, further work, such as handling the class imbalance, is needed before it is used to decide who to call.
 
 ## Report
 The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/), or as a [PDF](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/term_deposit_subscription_predictor_report.pdf).
