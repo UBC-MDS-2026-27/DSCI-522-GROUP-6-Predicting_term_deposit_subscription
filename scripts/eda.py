@@ -267,7 +267,7 @@ def main(training_data, table_to, figure_to):
             .resolve_scale(y="independent")
         )
         rate_chart.save(os.path.join(figure_to, file_name), scale_factor=2)
-    
+
     subscription_rates = pd.concat(rate_tables)
     subscription_rates.to_csv(
         os.path.join(table_to, "subscription_rates.csv"), index=False
