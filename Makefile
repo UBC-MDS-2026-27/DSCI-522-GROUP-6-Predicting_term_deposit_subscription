@@ -84,6 +84,7 @@ reports/term_deposit_subscription_predictor_report.pdf &: \
     results/tables/data_checks.csv results/tables/unknown_counts.csv \
     results/tables/unknown_poutcome.csv results/tables/target_counts.csv \
     results/tables/numeric_summary.csv results/tables/categorical_summary.csv \
+    results/tables/subscription_rates.csv results/tables/numeric_by_outcome.csv \
     results/tables/cv_dummy.csv results/tables/cv_logreg.csv \
     results/tables/cv_knn.csv results/tables/cv_comparison.csv \
     results/tables/test_scores.csv results/tables/confusion_matrix.csv \
