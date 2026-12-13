@@ -63,10 +63,12 @@ results/tables/cv_comparison.csv &: \
 		--table-to results/tables \
 		--seed 123
 
-# 5. Evaluate the final model on the test data. Loading the model needs
-# transform_pdays from src/transform_pdays.py.
-results/tables/test_scores.csv : data/processed/bank_test.csv \
-    results/models/bank_logreg.pickle scripts/evaluate_model.py src/transform_pdays.py
+# 5. Evaluate the final model on the test data: the test scores and the
+# confusion matrix. Loading the model needs transform_pdays from
+# src/transform_pdays.py.
+results/tables/test_scores.csv results/tables/confusion_matrix.csv &: \
+    data/processed/bank_test.csv results/models/bank_logreg.pickle \
+    scripts/evaluate_model.py src/transform_pdays.py
 	uv run python scripts/evaluate_model.py \
 		--test-data data/processed/bank_test.csv \
 		--model-from results/models/bank_logreg.pickle \
@@ -83,7 +85,7 @@ reports/term_deposit_subscription_predictor_report.pdf &: \
     results/tables/numeric_summary.csv results/tables/categorical_summary.csv \
     results/tables/cv_dummy.csv results/tables/cv_logreg.csv \
     results/tables/cv_knn.csv results/tables/cv_comparison.csv \
-    results/tables/test_scores.csv \
+    results/tables/test_scores.csv results/tables/confusion_matrix.csv \
     results/figures/target_distribution.png results/figures/binary_feature_rates.png \
     results/figures/categorical_3_4_rates.png results/figures/categorical_many_rates.png \
     results/figures/poutcome_rates.png results/figures/numeric_boxplots.png
