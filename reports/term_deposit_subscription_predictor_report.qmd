@@ -46,6 +46,9 @@ rate_pct = subscription_rates.set_index(["feature", "category"])["rate"] * 100
 contacted = rate_pct["Previously contacted"]
 housing = rate_pct["Housing loan"]
 outcome = rate_pct["Previous campaign outcome"]
+marital = rate_pct["Marital status"]
+education = rate_pct["Education"]
+contact_type = rate_pct["Contact type"]
 balance_stats = numeric_by_outcome.loc["Balance (euros)"]
 numeric_range = numeric_summary[["Minimum", "Maximum"]].astype(int)
 
@@ -149,7 +152,7 @@ To see whether the binary and categorical features are useful for predicting sub
 
 
 ### Categorical features
-Next, we looked at the categorical features with 3 or 4 levels (@fig-categorical-3-4-rates). For marital status, contact type and education, the subscription rate does not vary much across levels. For the previous campaign outcome, however, clients whose previous campaign was a success have a much higher subscription rate than clients with other outcomes. Among the categorical features with more than 4 levels (@fig-categorical-many-rates), the last contact month shows higher subscription rates in March, September, October and December. For job, students, who usually do not have a fixed income, have the highest subscription rate. However, the differences between jobs are smaller than for the previous campaign outcome, so job is likely a weaker signal.
+Next, we looked at the categorical features with 3 or 4 levels (@fig-categorical-3-4-rates). For marital status and education, the differences between levels are moderate: single clients had a subscription rate about `{python} f"{marital['single'] - marital['married']:.0f}"` percentage points higher than married clients, and clients with tertiary education had a rate about `{python} f"{education['tertiary'] - education['primary']:.0f}"` percentage points higher than clients with primary education. For contact type, clients whose contact type is unknown had a subscription rate about `{python} f"{contact_type['cellular'] - contact_type['unknown']:.0f}"` percentage points lower than clients contacted by cellular. For the previous campaign outcome, however, clients whose previous campaign was a success have a much higher subscription rate than clients with other outcomes. Among the categorical features with more than 4 levels (@fig-categorical-many-rates), the last contact month shows higher subscription rates in March, September, October and December. For job, students, who usually do not have a fixed income, have the highest subscription rate. However, the differences between jobs are smaller than for the previous campaign outcome, so job is likely a weaker signal.
 
 
 ![Comparison of term deposit subscription rate between categorical features of the training data with 3 or 4 levels](../results/figures/categorical_3_4_rates.png){#fig-categorical-3-4-rates fig-alt="Horizontal bar charts of the subscription rate for each level of four categorical features: contact type, education, marital status and previous campaign outcome. The rates are similar across levels except for previous campaign outcome, where success is much higher."}
