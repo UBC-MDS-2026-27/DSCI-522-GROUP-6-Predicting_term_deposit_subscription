@@ -1,0 +1,16 @@
+---
+title: "About"
+format: html
+---
+
+## [Ahmed Muhaimin Choudhury](https://github.com/muhighmin)
+
+I worked for more than seven years as a creative manager at an advertising agency in Dhaka, Bangladesh, and I have a BSc and an MSc in Economics. I am now studying in the UBC Master of Data Science program, moving from advertising and economics into data science. I am interested in using statistics, machine learning and causal methods to solve business problems with data.
+
+## [Abdulrahman Aleid](https://github.com/aeprogress)
+
+I am a Master of Data Science student at UBC, originally from Saudi Arabia. I have a bachelor's degree in Information Technology from Prince Mohammad bin Fahd University, and before joining MDS I worked for four years at Saudi Aramco as a Business Systems Analyst, where I worked closely with business teams and their data. I also completed a data science program with the Misk Foundation. I am most interested in using data and machine learning to help organizations make better business decisions.
+
+## [David Wu](https://github.com/Gaudium-D)
+
+I am a Master of Data Science student at UBC, and I did my undergraduate studies in Canada at McMaster University, majoring in Computer Science with a minor in Statistics. I chose data science for my graduate studies because I am not interested in only coding. I love analyzing data and making predictions about what might happen, using probability. Although data cannot make a decision for me completely, it can at least approximately show me a way.

@@ -1,3 +1,22 @@
 project:
+  type: website
+  output-dir: docs
   render:
-    - reports/*.qmd
+    - index.qmd
+    - about.qmd
+    - reports/term_deposit_subscription_predictor_report.qmd
+
+website:
+  title: "Predicting Term Deposit Subscription"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: reports/term_deposit_subscription_predictor_report.qmd
+        text: Report
+      - href: about.qmd
+        text: About
+    right:
+      - icon: github
+        href: https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription
+        aria-label: GitHub
