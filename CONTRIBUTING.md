@@ -11,7 +11,7 @@ Small spelling or grammatical corrections are welcome. All changes, including ty
 Edit source files rather than generated output. For example:
 
 - **YES:** Edit the Quarto source file `reports/term_deposit_subscription_predictor_report.qmd`.
-- **NO:** Edit the rendered `reports/term_deposit_subscription_predictor_report.html` or `.pdf` files directly.
+- **NO:** Edit the rendered files in `docs/` directly.
 
 ## Prerequisites
 
@@ -113,7 +113,7 @@ use the `Makefile`:
 docker compose run --rm analysis-env make all
 ```
 
-This runs only the steps whose outputs are missing or whose inputs (scripts, data, functions in `src/`, or the report source) have changed, including rendering the report and copying the HTML and PDF versions to `docs/`. Always regenerate the results this way: rendering the report on its own (`quarto render`) only reads the tables and figures in `results/`, so it would show out-of-date results if you changed a script. To start again from scratch, run `docker compose run --rm analysis-env make clean` first.
+This runs only the steps whose outputs are missing or whose inputs (scripts, data, functions in `src/`, or the report source) have changed, including building the website in `docs/`. Always regenerate the results this way: rendering the report on its own (`quarto render`) only reads the tables and figures in `results/`, so it would show out-of-date results if you changed a script. To start again from scratch, run `docker compose run --rm analysis-env make clean` first.
 
 ## Adding or Updating a Package
 
@@ -126,13 +126,15 @@ docker compose pull
 
 Then merge the branch into `main` in a pull request. The merge triggers the workflow once more on `main`, which commits the final `sha-` tag to `docker-compose.yml`. When that run finishes, everyone on the team runs `git pull` on `main` and `docker compose pull` again to get the new image.
 
-## Publishing the Report
+## Publishing the Website
 
-The report on GitHub Pages is a copy of the rendered report in `docs/`:
-`docs/index.html` (the HTML version) and
-`docs/term_deposit_subscription_predictor_report.pdf` (the PDF version).
-`make all` updates both for you (its `publish` step copies the rendered
-report there). After running it, commit and push the published report:
+The project website on GitHub Pages is the rendered website in `docs/`:
+`docs/index.html` (the homepage, which includes the README),
+`docs/about.html` (the about page),
+`docs/reports/term_deposit_subscription_predictor_report.html` (the HTML report) and
+`docs/reports/term_deposit_subscription_predictor_report.pdf` (the PDF report).
+`make all` builds all of them for you (its `publish` step runs `quarto render`).
+After running it, commit and push the website:
 
 ```bash
 docker compose run --rm analysis-env make all

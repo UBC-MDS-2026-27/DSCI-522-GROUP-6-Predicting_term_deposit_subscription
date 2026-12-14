@@ -75,12 +75,19 @@ results/tables/test_scores.csv results/tables/confusion_matrix.csv &: \
 		--model-from results/models/bank_logreg.pickle \
 		--table-to results/tables
 
-# 6. Render the report to HTML and PDF. It depends on its source, the
-# Quarto settings, bibliography and every table and figure it reads.
-reports/term_deposit_subscription_predictor_report.html \
-reports/term_deposit_subscription_predictor_report.pdf &: \
-    reports/term_deposit_subscription_predictor_report.qmd _quarto.yml \
-	reports/references.bib \
+# 6. Build the website into docs/. The report is a page of the website, so
+# it is rendered here too, in HTML and PDF. Quarto empties docs/ first, so
+# no old pages are left over. The website depends on every page, the
+# bibliography and every table and figure the report reads. Quarto copies
+# .nojekyll into docs/, so GitHub Pages serves the files as they are.
+# Commit and push docs/ after this runs.
+.DELETE_ON_ERROR:
+
+publish : docs/index.html
+
+docs/index.html : _quarto.yml index.qmd about.qmd README.md .nojekyll \
+    reports/term_deposit_subscription_predictor_report.qmd \
+    reports/references.bib \
     results/tables/data_checks.csv results/tables/unknown_counts.csv \
     results/tables/unknown_poutcome.csv results/tables/target_counts.csv \
     results/tables/numeric_summary.csv results/tables/categorical_summary.csv \
@@ -91,29 +98,11 @@ reports/term_deposit_subscription_predictor_report.pdf &: \
     results/figures/target_distribution.png results/figures/binary_feature_rates.png \
     results/figures/categorical_3_4_rates.png results/figures/categorical_many_rates.png \
     results/figures/poutcome_rates.png results/figures/numeric_boxplots.png
-	uv run quarto render reports/term_deposit_subscription_predictor_report.qmd
-
-# 7. Publish the report on GitHub Pages, which serves the docs/ folder:
-# copy the rendered HTML report to docs/index.html and the PDF report
-# next to it. The .nojekyll file tells GitHub Pages to serve the files
-# as they are. Commit and push docs/ after this runs.
-publish : docs/index.html \
-    docs/term_deposit_subscription_predictor_report.pdf
-
-docs/index.html : reports/term_deposit_subscription_predictor_report.html
-	mkdir -p docs
-	cp reports/term_deposit_subscription_predictor_report.html docs/index.html
-	touch docs/.nojekyll
-
-docs/term_deposit_subscription_predictor_report.pdf : reports/term_deposit_subscription_predictor_report.pdf
-	mkdir -p docs
-	cp reports/term_deposit_subscription_predictor_report.pdf docs/term_deposit_subscription_predictor_report.pdf
+	uv run quarto render
 
 # Delete everything the pipeline made, so `make all` starts from scratch.
-# It keeps docs/, because GitHub Pages serves the published report from it:
-# the next `make all` replaces it.
+# That includes the website in docs/: the next `make all` rebuilds it.
 clean :
 	rm -rf data/raw/* data/processed/*
 	rm -rf results
-	rm -f reports/term_deposit_subscription_predictor_report.html
-	rm -f reports/term_deposit_subscription_predictor_report.pdf
+	rm -rf docs

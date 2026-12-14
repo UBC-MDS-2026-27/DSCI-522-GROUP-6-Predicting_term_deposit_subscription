@@ -17,7 +17,7 @@ Only about 11.7% of the clients in the data subscribed, so a model that always p
 These results suggest that the model could help a bank decide which clients to call first, so that fewer calls are spent on clients who are unlikely to subscribe. However, because it misses most of the clients who would subscribe, further work, such as handling the class imbalance, is needed before it is used to decide who to call.
 
 ## Report
-The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/), or as a [PDF](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/term_deposit_subscription_predictor_report.pdf).
+The project website is at [https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/). The final report can be found [here](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/reports/term_deposit_subscription_predictor_report.html), or as a [PDF](https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/reports/term_deposit_subscription_predictor_report.pdf).
 
 ## How to run the analysis
 To make our results easy to reproduce, all of the software for this project is packaged in a Docker image called [muhighmin/dsci-522-group-6-predicting_term_deposit_subscription](https://hub.docker.com/r/muhighmin/dsci-522-group-6-predicting_term_deposit_subscription). This means the only tools you need on your own computer are Git and Docker Desktop.
@@ -61,14 +61,14 @@ The command below downloads our project's image from Docker Hub. It may take a f
 docker compose pull
 ```
 
-### 5. Run the analysis and render the report
+### 5. Run the analysis and build the website
 The whole analysis runs with one command, using the `Makefile` in this repository:
 
 ```bash
 docker compose run --rm analysis-env make all
 ```
 
-This downloads the raw data from the UCI Machine Learning Repository (you need an Internet connection), validates it against our 11 data validation checks, splits it into training and test sets, creates the exploratory data analysis (EDA) tables and figures, compares the models with cross-validation, evaluates the final model on the test set, and renders the report. If the data fails any validation check, the analysis stops with an error. The results are written to `data/` and `results/`, and the report to `reports/term_deposit_subscription_predictor_report.html` and `reports/term_deposit_subscription_predictor_report.pdf` (and copies of both to `docs/`, which GitHub Pages publishes).
+This downloads the raw data from the UCI Machine Learning Repository (you need an Internet connection), validates it against our 11 data validation checks, splits it into training and test sets, creates the exploratory data analysis (EDA) tables and figures, compares the models with cross-validation, evaluates the final model on the test set, and builds the project website. If the data fails any validation check, the analysis stops with an error. The results are written to `data/` and `results/`, and the website to `docs/`: the homepage is `docs/index.html`, and the report is `docs/reports/term_deposit_subscription_predictor_report.html` and `docs/reports/term_deposit_subscription_predictor_report.pdf`. GitHub Pages publishes `docs/`.
 
 If you run `make all` again, it only reruns the steps whose inputs have changed. To remove the generated files and start again from scratch, run the command below, then run `make all` again to regenerate the analysis and the report:
 
@@ -86,7 +86,7 @@ docker compose run --rm analysis-env uv run python -m pytest
 ```
 
 ## Contributing
-To set up a development environment, add a new package or update the published report, follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md).
+To set up a development environment, add a new package or update the published report, follow the steps in [CONTRIBUTING.md](https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/blob/main/CONTRIBUTING.md).
 
 ## Dependencies
 
@@ -96,13 +96,13 @@ Our image is built from the `Dockerfile` in this repository and includes Quarto,
 
 ## Licenses
 
-The analysis report is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/). The software code is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for details.
+The analysis report is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/). The software code is licensed under the MIT License. See [LICENSE.md](https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/blob/main/LICENSE.md) for details.
 
 ## AI use
 
 Our team used generative AI (Claude) as a tutor and reviewer during this project. We used it to explain Git, uv and Quarto workflows, to review our writing and code for mistakes, and to suggest fixes, which we then checked, tested and edited ourselves. All pull requests and issues were opened, reviewed and merged by team members, not by an AI tool.
 
-We gave the AI tool the instructions in [CLAUDE.md](CLAUDE.md), which asks it to act as a tutor that guides us with hints and explanations instead of doing the work for us.
+We gave the AI tool the instructions in [CLAUDE.md](https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/blob/main/CLAUDE.md), which asks it to act as a tutor that guides us with hints and explanations instead of doing the work for us.
 
 Example prompts we used:
 
