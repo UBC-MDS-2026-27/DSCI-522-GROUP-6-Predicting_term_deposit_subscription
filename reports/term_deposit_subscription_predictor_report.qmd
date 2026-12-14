@@ -15,7 +15,7 @@ format:
     format-links:
       - html
       - text: PDF
-        href: https://ubc-mds-2026-27.github.io/DSCI-522-GROUP-6-Predicting_term_deposit_subscription/term_deposit_subscription_predictor_report.pdf
+        href: term_deposit_subscription_predictor_report.pdf
         icon: file-pdf
   typst:
     toc: true
